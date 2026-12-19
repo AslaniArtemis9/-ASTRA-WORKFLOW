@@ -93,10 +93,10 @@ def validate_manifest(data: Any) -> list[str]:
                 errors.append(f"{prefix}: duplicate step id {sid}")
             seen.add(sid)
         engine_name, operation = step.get("engine"), step.get("operation")
-        if engine_name in OPERATIONS and operation not in OPERATIONS[engine_name]:
-            errors.append(f"{prefix}: unsupported operation {engine_name}.{operation}")
-        elif engine_name not in OPERATIONS:
+        if not isinstance(engine_name, str) or engine_name not in OPERATIONS:
             errors.append(f"{prefix}: unknown engine {engine_name}")
+        elif not isinstance(operation, str) or operation not in OPERATIONS[engine_name]:
+            errors.append(f"{prefix}: unsupported operation {engine_name}.{operation}")
         if (engine_name, operation) in REQUIRED_INPUT and not (isinstance(step.get("input"), str) and step["input"].strip()):
             errors.append(f"{prefix}: {engine_name}.{operation} requires input")
         if (engine_name, operation) in REQUIRED_OUTPUT and not (isinstance(step.get("output"), str) and step["output"].strip()):
@@ -112,8 +112,8 @@ def validate_manifest(data: Any) -> list[str]:
             path_value = step.get(path_key)
             if path_value is not None and (not isinstance(path_value, str) or not path_value.strip()):
                 errors.append(f"{prefix}.{path_key} must be a non-empty relative path string")
-            elif isinstance(path_value, str) and Path(path_value).is_absolute():
-                errors.append(f"{prefix}.{path_key} must be relative")
+            elif isinstance(path_value, str) and (Path(path_value).is_absolute() or ".." in Path(path_value).parts):
+                errors.append(f"{prefix}.{path_key} must be relative and cannot contain '..'")
     if not isinstance(data.get("stop_on_error", True), bool):
         errors.append("stop_on_error must be boolean")
     return errors
@@ -134,10 +134,18 @@ def _validate_research(workspace: Path) -> list[str]:
     errors: list[str] = []
     source_ids: set[str] = set()
     for index, source in enumerate(sources):
+        if not isinstance(source, dict):
+            errors.append(f"source[{index}]: must be an object")
+            continue
         errors.extend(f"source[{index}]: {item}" for item in research.validate_source(source))
-        source_ids.add(source.get("source_id"))
+        source_id = source.get("source_id")
+        if isinstance(source_id, str) and source_id.strip():
+            source_ids.add(source_id)
     claim_ids: set[str] = set()
     for index, claim in enumerate(claims):
+        if not isinstance(claim, dict):
+            errors.append(f"claim[{index}]: must be an object")
+            continue
         for key in ("claim_id", "statement", "confidence"):
             if not isinstance(claim.get(key), str) or not claim[key].strip():
                 errors.append(f"claim[{index}]: missing/invalid {key}")
@@ -147,13 +155,15 @@ def _validate_research(workspace: Path) -> list[str]:
         if cid in claim_ids:
             errors.append(f"claim[{index}]: duplicate claim_id {cid}")
         claim_ids.add(cid)
-        refs = claim.get("supporting_sources", []) + claim.get("contradicting_sources", [])
-        if not isinstance(refs, list):
+        supporting = claim.get("supporting_sources", [])
+        contradicting = claim.get("contradicting_sources", [])
+        if not isinstance(supporting, list) or not isinstance(contradicting, list):
             errors.append(f"claim[{index}]: source references must be lists")
-        else:
-            for ref in refs:
-                if ref not in source_ids:
-                    errors.append(f"claim[{index}]: unknown source {ref}")
+            continue
+        refs = supporting + contradicting
+        for ref in refs:
+            if not isinstance(ref, str) or ref not in source_ids:
+                errors.append(f"claim[{index}]: unknown source {ref}")
     return errors
 
 
