@@ -20,3 +20,7 @@ jobs:
         run: python -m unittest discover -s TESTS -v
       - name: Validate reasoning example
         run: python TOOLS/reasoning_cli.py validate --input EXAMPLES/decision_case.example.json
+      - name: Validate workflow manifest
+        run: python TOOLS/workflow_cli.py validate --manifest EXAMPLES/workflow.example.json
+      - name: Execute three-engine integration example
+        run: python TOOLS/workflow_cli.py run --manifest EXAMPLES/workflow.example.json --report workflow-integration-report.json

@@ -1,0 +1,10 @@
+{
+  "issue_id": "ASTRA-ISSUE-001",
+  "project_id": "ASTRA-06",
+  "title": "Example issue record",
+  "description": "Replace this example with a precise description of a reproducible defect.",
+  "severity": "low",
+  "status": "open",
+  "reproduction_steps": ["Describe the environment", "List the exact steps", "Record the observed result"],
+  "resolution": ""
+}

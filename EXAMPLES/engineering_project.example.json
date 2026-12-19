@@ -1,0 +1,8 @@
+{
+  "project_id": "ASTRA-06",
+  "name": "ASTRA Engineering Engine",
+  "objective": "Track project status, issues, and implementation changes in a validated local workspace.",
+  "status": "active",
+  "owner": "Project owner",
+  "tags": ["engineering", "workflow", "quality"]
+}
