@@ -64,12 +64,12 @@ def run_doctor(repository_root: str | Path, workspace: str | Path) -> dict[str, 
     try:
         contract = json.loads((root / "HOSTED_ADAPTER/openapi.json").read_text(encoding="utf-8"))
         paths = contract.get("paths", {}) if isinstance(contract, dict) else {}
-        required_paths = {"/health", "/v1/workflows/validate", "/v1/workflows/run"}
+        required_paths = {"/health", "/v1/workflows/validate", "/v1/workflows/run", "/mcp"}
         missing_paths = sorted(required_paths - set(paths))
         if contract.get("openapi") != "3.1.0" or missing_paths:
             add("hosted-api-contract", "FAIL", "Invalid OpenAPI contract; missing paths: " + ", ".join(missing_paths))
         else:
-            add("hosted-api-contract", "PASS", "OpenAPI 3.1 contract contains all required adapter routes")
+            add("hosted-api-contract", "PASS", "OpenAPI 3.1 contract contains REST and MCP adapter routes")
     except Exception as exc:
         add("hosted-api-contract", "FAIL", f"{type(exc).__name__}: {exc}")
 
