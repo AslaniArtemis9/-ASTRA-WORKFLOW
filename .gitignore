@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.tmp
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+astra_workspace/
+EXAMPLES/astra_workspace/
+EXAMPLES/workflow-run.json
+EXAMPLES/quality-report.md
+EXAMPLES/quality-result.json
+*.backup.sqlite3
