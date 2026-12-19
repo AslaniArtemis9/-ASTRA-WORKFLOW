@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ASTRA Hosted Execution Adapter",
-    "version": "1.2.0",
-    "description": "Single-tenant, bearer-authenticated ASTRA REST API and stateless MCP Streamable HTTP endpoint. Deploy behind HTTPS before remote use."
+    "version": "1.2.1",
+    "description": "Single-tenant, bearer-authenticated ASTRA REST API and stateless MCP Streamable HTTP endpoint. Deploy behind HTTPS before remote use. Includes required server/discover capability advertisement and server identity metadata."
   },
   "servers": [
     {
@@ -131,7 +131,7 @@
       "post": {
         "operationId": "astraMcpStreamableHttp",
         "summary": "MCP Streamable HTTP endpoint",
-        "description": "Stateless MCP endpoint using protocol version 2026-07-28. Requires bearer authentication, Accept: application/json, text/event-stream, MCP-Protocol-Version and Mcp-Method headers, and request metadata in params._meta. tools/call also requires Mcp-Name. Exposes astra_health, astra_validate_workflow, and astra_run_workflow.",
+        "description": "Stateless MCP endpoint using protocol version 2026-07-28. Requires bearer authentication, Accept: application/json, text/event-stream, MCP-Protocol-Version and Mcp-Method headers, and request metadata in params._meta. tools/call also requires Mcp-Name. Exposes astra_health, astra_validate_workflow, and astra_run_workflow. Implements the required server/discover RPC, advertises tools capability, includes server identity metadata on modern responses, and rejects unsupported notifications.",
         "requestBody": {
           "required": true,
           "content": {
@@ -160,6 +160,7 @@
                   },
                   "method": {
                     "enum": [
+                      "server/discover",
                       "ping",
                       "tools/list",
                       "tools/call"

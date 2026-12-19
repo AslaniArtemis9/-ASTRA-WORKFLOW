@@ -27,7 +27,7 @@ except ModuleNotFoundError:
     from TOOLS.workflow_engine import _safe_relative, run_workflow, validate_manifest
 
 
-SERVICE_VERSION = "1.2.0"
+SERVICE_VERSION = "1.2.1"
 MCP_PROTOCOL_VERSION = "2026-07-28"
 MAX_WORKFLOW_STEPS = 40
 MAX_INPUT_FILES = 24
@@ -191,7 +191,11 @@ def _mcp_error(request_id: Any, code: int, message: str, data: Any = None) -> di
     error: dict[str, Any] = {"code": code, "message": message}
     if data is not None:
         error["data"] = data
-    result: dict[str, Any] = {"jsonrpc": "2.0", "error": error}
+    result: dict[str, Any] = {
+        "jsonrpc": "2.0",
+        "error": error,
+        "_meta": {"io.modelcontextprotocol/serverInfo": {"name": "ASTRA Hosted Adapter", "version": SERVICE_VERSION}},
+    }
     if request_id is not None:
         result["id"] = request_id
     return result
@@ -207,6 +211,7 @@ def _mcp_result(request_id: Any, value: Any, is_error: bool = False) -> dict[str
             "content": [{"type": "text", "text": rendered}],
             "structuredContent": value,
             "isError": is_error,
+            "_meta": {"io.modelcontextprotocol/serverInfo": {"name": "ASTRA Hosted Adapter", "version": SERVICE_VERSION}},
         },
     }
 
@@ -396,10 +401,8 @@ def make_server(host: str, port: int, config: AdapterConfig) -> ThreadingHTTPSer
                 self._send_json(400, _mcp_error(request_id, -32600, "Invalid JSON-RPC request"))
                 return
             if request_id is None:
-                # The current Streamable HTTP revision has no general client notification flow.
-                self.send_response(202)
-                self.send_header("Content-Length", "0")
-                self.end_headers()
+                # The selected Streamable HTTP core revision has no general client-to-server notifications.
+                self._send_json(400, _mcp_error(None, -32600, "Client notifications are not supported on this transport"))
                 return
             if isinstance(request_id, bool) or not isinstance(request_id, (str, int, float)):
                 self._send_json(400, _mcp_error(None, -32600, "Invalid JSON-RPC request id"))
@@ -434,8 +437,35 @@ def make_server(host: str, port: int, config: AdapterConfig) -> ThreadingHTTPSer
                 self._send_json(400, _mcp_error(request_id, -32600, "clientCapabilities metadata is required"))
                 return
 
+            if method == "server/discover":
+                self._send_json(200, {
+                    "jsonrpc": "2.0",
+                    "id": request_id,
+                    "result": {
+                        "resultType": "complete",
+                        "supportedVersions": [MCP_PROTOCOL_VERSION],
+                        "capabilities": {"tools": {"listChanged": False}},
+                        "instructions": "ASTRA exposes read-only health and workflow validation tools, plus an explicitly modifying workflow execution tool. Use astra_validate_workflow before astra_run_workflow; run workflows only when the user explicitly requested execution.",
+                        "ttlMs": 0,
+                        "cacheScope": "private",
+                        "_meta": {
+                            "io.modelcontextprotocol/serverInfo": {
+                                "name": "ASTRA Hosted Adapter",
+                                "version": SERVICE_VERSION,
+                            }
+                        },
+                    },
+                })
+                return
             if method == "ping":
-                self._send_json(200, {"jsonrpc": "2.0", "id": request_id, "result": {}})
+                self._send_json(200, {
+                    "jsonrpc": "2.0",
+                    "id": request_id,
+                    "result": {
+                        "resultType": "complete",
+                        "_meta": {"io.modelcontextprotocol/serverInfo": {"name": "ASTRA Hosted Adapter", "version": SERVICE_VERSION}},
+                    },
+                })
                 return
             if method == "tools/list":
                 self._send_json(200, {
@@ -444,6 +474,9 @@ def make_server(host: str, port: int, config: AdapterConfig) -> ThreadingHTTPSer
                     "result": {
                         "resultType": "complete",
                         "tools": _mcp_tool_definitions(),
+                        "ttlMs": 0,
+                        "cacheScope": "private",
+                        "_meta": {"io.modelcontextprotocol/serverInfo": {"name": "ASTRA Hosted Adapter", "version": SERVICE_VERSION}},
                     },
                 })
                 return

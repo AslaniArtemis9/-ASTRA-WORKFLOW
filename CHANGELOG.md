@@ -1,3 +1,10 @@
+## 1.2.1 — MCP discovery and metadata compliance
+- Implement the required `server/discover` RPC for the 2026-07-28 stateless protocol.
+- Advertise supported protocol versions and the tools capability; include cache hints and server identity metadata.
+- Stamp server identity metadata on tool, ping, discovery, and error responses.
+- Add regression tests for discovery metadata and update the API contract and Doctor documentation.
+- Reject client notifications unsupported by the current Streamable HTTP core protocol.
+
 ## 1.2.0 — MCP Streamable HTTP bridge (development branch)
 - Add a stateless `/mcp` endpoint using MCP protocol version `2026-07-28` alongside the existing REST API.
 - Expose three tools: service health, workflow validation, and allow-listed workflow execution.
