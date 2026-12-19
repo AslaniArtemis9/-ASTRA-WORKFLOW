@@ -106,7 +106,9 @@ def audit_execution(report: Any, required_engines: list[str] | None = None) -> d
     if not isinstance(workflow_status, str) or workflow_status not in {"success", "failed"}:
         findings.append(_finding("WORKFLOW_STATUS_INVALID", "critical", "Workflow report has an invalid overall status."))
     elif workflow_status == "failed" and actual_counts["failed"] == 0:
-        findings.append(_finding("WORKFLOW_STATUS_INCONSISTENT", "critical", "Workflow is marked failed but no step is marked failed."))
+        prior_gate = report.get("quality")
+        if not (isinstance(prior_gate, dict) and prior_gate.get("status") == "FAIL"):
+            findings.append(_finding("WORKFLOW_STATUS_INCONSISTENT", "critical", "Workflow is marked failed but no step or quality-gate failure is recorded."))
     elif workflow_status == "success" and actual_counts["failed"] > 0:
         findings.append(_finding("FALSE_SUCCESS_STATUS", "critical", "Workflow is marked successful despite failed steps."))
 
