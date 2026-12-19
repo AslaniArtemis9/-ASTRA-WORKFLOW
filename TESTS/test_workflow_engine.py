@@ -92,8 +92,8 @@ class WorkflowEngineTests(unittest.TestCase):
             "workflow_id": "WF-PATH", "title": "Path policy",
             "steps": [{"id": "r", "engine": "reasoning", "operation": "validate", "input": "../outside.json"}]
         }
-        result = run_workflow(manifest, self.root)
-        self.assertEqual(result["status"], "failed")
+        with self.assertRaisesRegex(ValueError, "Invalid workflow manifest"):
+            run_workflow(manifest, self.root)
 
     def test_partial_run_is_not_reported_as_success(self):
         manifest = {
