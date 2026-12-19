@@ -141,6 +141,8 @@ def _validate_research(workspace: Path) -> list[str]:
         errors.extend(f"source[{index}]: {item}" for item in research.validate_source(source))
         source_id = source.get("source_id")
         if isinstance(source_id, str) and source_id.strip():
+            if source_id in source_ids:
+                errors.append(f"source[{index}]: duplicate source_id {source_id}")
             source_ids.add(source_id)
     claim_ids: set[str] = set()
     for index, claim in enumerate(claims):
@@ -150,7 +152,8 @@ def _validate_research(workspace: Path) -> list[str]:
         for key in ("claim_id", "statement", "confidence"):
             if not isinstance(claim.get(key), str) or not claim[key].strip():
                 errors.append(f"claim[{index}]: missing/invalid {key}")
-        if claim.get("confidence") not in {"high", "medium", "low", "unknown"}:
+        confidence = claim.get("confidence")
+        if not isinstance(confidence, str) or confidence not in {"high", "medium", "low", "unknown"}:
             errors.append(f"claim[{index}]: invalid confidence")
         cid = claim.get("claim_id")
         if isinstance(cid, str):
