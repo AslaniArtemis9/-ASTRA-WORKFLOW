@@ -30,5 +30,7 @@ jobs:
           --output EXAMPLES/quality-report.md --json-output EXAMPLES/quality-result.json
           --require-engine research --require-engine reasoning
           --require-engine engineering --require-engine memory
+      - name: Validate hosted adapter OpenAPI contract
+        run: python -c "import json; d=json.load(open('HOSTED_ADAPTER/openapi.json', encoding='utf-8')); assert d['openapi']=='3.1.0'; assert {'/health', '/v1/workflows/validate', '/v1/workflows/run'} <= set(d['paths'])"
       - name: Run ASTRA installation doctor
         run: python TOOLS/doctor_cli.py --workspace EXAMPLES/astra_workspace
