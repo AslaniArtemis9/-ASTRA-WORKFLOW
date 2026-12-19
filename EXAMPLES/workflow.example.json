@@ -1,7 +1,7 @@
 {
   "workflow_id": "ASTRA-DEMO-01",
   "title": "اجرای آزمایشی سه موتور ASTRA",
-  "workspace": "./astra_workspace",
+  "workspace": "astra_workspace",
   "stop_on_error": true,
   "steps": [
     {
@@ -18,7 +18,7 @@
       "id": "reasoning-analysis",
       "engine": "reasoning",
       "operation": "analyze",
-      "input": "EXAMPLES/decision_case.example.json",
+      "input": "decision_case.example.json",
       "output": "reports/decision-report.md",
       "json_output": "reports/decision-result.json"
     },
@@ -31,13 +31,13 @@
       "id": "engineering-add-project",
       "engine": "engineering",
       "operation": "add-project",
-      "input": "EXAMPLES/engineering_project.example.json"
+      "input": "engineering_project.example.json"
     },
     {
       "id": "engineering-add-issue",
       "engine": "engineering",
       "operation": "add-issue",
-      "input": "EXAMPLES/engineering_issue.example.json"
+      "input": "engineering_issue.example.json"
     },
     {
       "id": "engineering-validate",
