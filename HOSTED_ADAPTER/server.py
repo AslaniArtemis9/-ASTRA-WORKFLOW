@@ -27,7 +27,8 @@ except ModuleNotFoundError:
     from TOOLS.workflow_engine import _safe_relative, run_workflow, validate_manifest
 
 
-SERVICE_VERSION = "1.1.0"
+SERVICE_VERSION = "1.2.0"
+MCP_PROTOCOL_VERSION = "2026-07-28"
 MAX_WORKFLOW_STEPS = 40
 MAX_INPUT_FILES = 24
 MAX_INPUT_FILE_BYTES = 256 * 1024
@@ -42,6 +43,7 @@ class AdapterConfig:
     token: str
     workspace_root: Path
     max_request_bytes: int = 1024 * 1024
+    allowed_origins: frozenset[str] = frozenset()
 
     def __post_init__(self) -> None:
         if not isinstance(self.token, str) or len(self.token) < 32:
@@ -136,6 +138,173 @@ def _collect_artifacts(
     return artifacts, warnings
 
 
+
+def _mcp_tool_definitions() -> list[dict[str, Any]]:
+    return [
+        {
+            "name": "astra_health",
+            "title": "ASTRA service health",
+            "description": "Check the ASTRA execution service version and availability. Does not expose workspace paths or secrets.",
+            "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+            "annotations": {"readOnlyHint": True, "idempotentHint": True, "openWorldHint": False},
+        },
+        {
+            "name": "astra_validate_workflow",
+            "title": "Validate ASTRA workflow",
+            "description": "Validate a workflow manifest against ASTRA's allow-listed engines and safe path rules without executing it.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {"manifest": {"type": "object", "description": "ASTRA workflow manifest"}},
+                "required": ["manifest"],
+                "additionalProperties": False,
+            },
+            "annotations": {"readOnlyHint": True, "idempotentHint": True, "openWorldHint": False},
+        },
+        {
+            "name": "astra_run_workflow",
+            "title": "Run ASTRA workflow",
+            "description": "Execute a validated allow-listed ASTRA workflow. This can write to the configured private workspace and should only be called when the user explicitly requested execution.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "manifest": {"type": "object", "description": "ASTRA workflow manifest"},
+                    "files": {
+                        "type": "object",
+                        "description": "Map of relative input paths to JSON objects. Keys must exactly match manifest step input references.",
+                        "additionalProperties": {"type": "object"},
+                    },
+                },
+                "required": ["manifest"],
+                "additionalProperties": False,
+            },
+            "annotations": {
+                "readOnlyHint": False,
+                "destructiveHint": True,
+                "idempotentHint": False,
+                "openWorldHint": False,
+            },
+        },
+    ]
+
+
+def _mcp_error(request_id: Any, code: int, message: str, data: Any = None) -> dict[str, Any]:
+    error: dict[str, Any] = {"code": code, "message": message}
+    if data is not None:
+        error["data"] = data
+    result: dict[str, Any] = {"jsonrpc": "2.0", "error": error}
+    if request_id is not None:
+        result["id"] = request_id
+    return result
+
+
+def _mcp_result(request_id: Any, value: Any, is_error: bool = False) -> dict[str, Any]:
+    rendered = json.dumps(value, ensure_ascii=False, indent=2)
+    return {
+        "jsonrpc": "2.0",
+        "id": request_id,
+        "result": {
+            "resultType": "complete",
+            "content": [{"type": "text", "text": rendered}],
+            "structuredContent": value,
+            "isError": is_error,
+        },
+    }
+
+
+def _origin_allowed(origin: str | None, allowed_origins: frozenset[str]) -> bool:
+    if origin is None:
+        return True
+    if origin in allowed_origins:
+        return True
+    parsed = urlsplit(origin)
+    return (
+        parsed.scheme == "http"
+        and parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+        and parsed.username is None
+        and parsed.password is None
+        and parsed.path in {"", "/"}
+        and not parsed.query
+        and not parsed.fragment
+    )
+
+
+def _execute_workflow_payload(
+    manifest: Any,
+    files: Any,
+    config: AdapterConfig,
+    run_lock: threading.Lock,
+) -> dict[str, Any]:
+    errors = _validate_manifest_for_api(manifest)
+    if errors:
+        raise ValueError("invalid workflow manifest: " + "; ".join(errors))
+    if not isinstance(files, dict) or len(files) > MAX_INPUT_FILES:
+        raise ValueError(f"files must be an object with at most {MAX_INPUT_FILES} entries")
+    if any(not _safe_upload_key(key) for key in files):
+        raise ValueError("uploaded file names must be safe relative paths")
+    if any(not isinstance(value, dict) for value in files.values()):
+        raise ValueError("each uploaded input file must contain one JSON object")
+
+    referenced = {
+        step["input"] for step in manifest["steps"]
+        if isinstance(step.get("input"), str)
+    }
+    if referenced != set(files):
+        raise ValueError(
+            "uploaded files must match manifest input references exactly; "
+            f"missing={sorted(referenced - set(files))}; unused={sorted(set(files) - referenced)}"
+        )
+
+    encoded_files: dict[str, bytes] = {}
+    total_input_bytes = 0
+    for key, value in files.items():
+        try:
+            encoded = (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"input file is not valid JSON data: {key}") from exc
+        if len(encoded) > MAX_INPUT_FILE_BYTES:
+            raise ValueError(f"input file exceeds size limit: {key}")
+        total_input_bytes += len(encoded)
+        encoded_files[key] = encoded
+    if total_input_bytes > config.max_request_bytes:
+        raise ValueError("uploaded input files exceed the aggregate size limit")
+
+    if not run_lock.acquire(blocking=False):
+        raise RuntimeError("another workflow is already running in this workspace")
+
+    request_id = uuid.uuid4().hex
+    request_dir = config.workspace_root / REQUEST_DIRECTORY / request_id
+    try:
+        request_dir.mkdir(parents=True, exist_ok=False)
+        run_manifest = json.loads(json.dumps(manifest))
+        for key, encoded in encoded_files.items():
+            destination = request_dir.joinpath(*PurePosixPath(key).parts)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            resolved = destination.resolve()
+            if request_dir.resolve() not in resolved.parents:
+                raise ValueError("uploaded file path escapes the request directory")
+            destination.write_bytes(encoded)
+        for step in run_manifest["steps"]:
+            if isinstance(step.get("input"), str):
+                key = PurePosixPath(step["input"])
+                step["input"] = (PurePosixPath(REQUEST_DIRECTORY, request_id) / key).as_posix()
+
+        report = run_workflow(run_manifest, config.workspace_root)
+        report = _scrub_paths(report, config.workspace_root)
+        artifacts, artifact_warnings = _collect_artifacts(run_manifest, config.workspace_root)
+        artifacts = _scrub_paths(artifacts, config.workspace_root)
+        shutil.rmtree(request_dir, ignore_errors=True)
+        return {
+            "request_id": request_id,
+            "status": report["status"],
+            "quality_status": report.get("quality", {}).get("status"),
+            "report": report,
+            "artifacts": artifacts,
+            "artifact_warnings": artifact_warnings,
+        }
+    finally:
+        shutil.rmtree(request_dir, ignore_errors=True)
+        run_lock.release()
+
 def make_server(host: str, port: int, config: AdapterConfig) -> ThreadingHTTPServer:
     """Create an adapter server; tests may bind it to an ephemeral localhost port."""
     config.workspace_root.mkdir(parents=True, exist_ok=True)
@@ -196,6 +365,9 @@ def make_server(host: str, port: int, config: AdapterConfig) -> ThreadingHTTPSer
 
         def do_GET(self) -> None:
             route = urlsplit(self.path).path
+            if route == "/mcp":
+                self._send_json(405, {"error": "MCP Streamable HTTP supports POST on /mcp"})
+                return
             if route == "/health":
                 self._send_json(200, {
                     "status": "ok",
@@ -205,8 +377,148 @@ def make_server(host: str, port: int, config: AdapterConfig) -> ThreadingHTTPSer
                 return
             self._send_json(404, {"error": "route not found"})
 
+        def _handle_mcp(self, payload: dict[str, Any]) -> None:
+            accept = self.headers.get("Accept", "")
+            accepted = {item.split(";", 1)[0].strip().lower() for item in accept.split(",")}
+            if not {"application/json", "text/event-stream"}.issubset(accepted):
+                self._send_json(406, {"error": "Accept must include application/json and text/event-stream"})
+                return
+
+            origin = self.headers.get("Origin")
+            if not _origin_allowed(origin, config.allowed_origins):
+                self._send_json(403, {"error": "Origin is not allowed"})
+                return
+
+            request_id = payload.get("id")
+            method = payload.get("method")
+            params = payload.get("params", {})
+            if payload.get("jsonrpc") != "2.0" or not isinstance(method, str) or not isinstance(params, dict):
+                self._send_json(400, _mcp_error(request_id, -32600, "Invalid JSON-RPC request"))
+                return
+            if request_id is None:
+                # The current Streamable HTTP revision has no general client notification flow.
+                self.send_response(202)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            if isinstance(request_id, bool) or not isinstance(request_id, (str, int, float)):
+                self._send_json(400, _mcp_error(None, -32600, "Invalid JSON-RPC request id"))
+                return
+
+            meta = params.get("_meta")
+            if not isinstance(meta, dict):
+                self._send_json(400, _mcp_error(request_id, -32600, "Request metadata is required"))
+                return
+            protocol_version = meta.get("io.modelcontextprotocol/protocolVersion")
+            body_method = method
+            body_name = params.get("name") if method == "tools/call" else None
+            header_version = self.headers.get("MCP-Protocol-Version")
+            header_method = self.headers.get("Mcp-Method")
+            header_name = self.headers.get("Mcp-Name")
+
+            if header_version != protocol_version or header_method != body_method:
+                self._send_json(400, _mcp_error(request_id, -32020, "Header mismatch"))
+                return
+            if method == "tools/call" and header_name != body_name:
+                self._send_json(400, _mcp_error(request_id, -32020, "Mcp-Name header does not match request body"))
+                return
+            if protocol_version != MCP_PROTOCOL_VERSION:
+                self._send_json(400, _mcp_error(
+                    request_id,
+                    -32022,
+                    "Unsupported protocol version",
+                    {"supported": [MCP_PROTOCOL_VERSION], "requested": protocol_version},
+                ))
+                return
+            if not isinstance(meta.get("io.modelcontextprotocol/clientCapabilities"), dict):
+                self._send_json(400, _mcp_error(request_id, -32600, "clientCapabilities metadata is required"))
+                return
+
+            if method == "ping":
+                self._send_json(200, {"jsonrpc": "2.0", "id": request_id, "result": {}})
+                return
+            if method == "tools/list":
+                self._send_json(200, {
+                    "jsonrpc": "2.0",
+                    "id": request_id,
+                    "result": {
+                        "resultType": "complete",
+                        "tools": _mcp_tool_definitions(),
+                    },
+                })
+                return
+            if method != "tools/call":
+                self._send_json(404, _mcp_error(request_id, -32601, f"Method not found: {method}"))
+                return
+
+            name = params.get("name")
+            arguments = params.get("arguments", {})
+            if not isinstance(name, str) or not isinstance(arguments, dict):
+                self._send_json(400, _mcp_error(request_id, -32602, "Tool name and object arguments are required"))
+                return
+
+            try:
+                if name == "astra_health":
+                    if arguments:
+                        raise ValueError("astra_health does not accept arguments")
+                    value = {
+                        "status": "ok",
+                        "service": "astra-hosted-adapter",
+                        "version": SERVICE_VERSION,
+                        "mcp_protocol": MCP_PROTOCOL_VERSION,
+                    }
+                    self._send_json(200, _mcp_result(request_id, value))
+                    return
+                if name == "astra_validate_workflow":
+                    if set(arguments) != {"manifest"}:
+                        raise ValueError("astra_validate_workflow requires exactly one manifest argument")
+                    manifest = arguments["manifest"]
+                    errors = _validate_manifest_for_api(manifest)
+                    value = {
+                        "valid": not errors,
+                        "workflow_id": manifest.get("workflow_id") if isinstance(manifest, dict) else None,
+                        "step_count": len(manifest.get("steps", [])) if isinstance(manifest, dict) else 0,
+                        "errors": errors,
+                    }
+                    self._send_json(200, _mcp_result(request_id, value, is_error=bool(errors)))
+                    return
+                if name == "astra_run_workflow":
+                    if not set(arguments).issubset({"manifest", "files"}) or "manifest" not in arguments:
+                        raise ValueError("astra_run_workflow requires manifest and optional files")
+                    value = _execute_workflow_payload(
+                        arguments["manifest"],
+                        arguments.get("files", {}),
+                        config,
+                        run_lock,
+                    )
+                    is_error = value["status"] != "success"
+                    self._send_json(200, _mcp_result(request_id, value, is_error=is_error))
+                    return
+                self._send_json(200, _mcp_result(
+                    request_id, {"error": f"Unknown ASTRA tool: {name}"}, is_error=True
+                ))
+            except RuntimeError as exc:
+                value = {"error": str(exc)}
+                self._send_json(200, _mcp_result(request_id, value, is_error=True))
+            except ValueError as exc:
+                value = {"error": str(exc)}
+                self._send_json(200, _mcp_result(request_id, value, is_error=True))
+            except Exception as exc:
+                LOGGER.error("MCP tool %s failed: %s", name, type(exc).__name__)
+                self._send_json(200, _mcp_result(
+                    request_id, {"error": "internal ASTRA tool execution error"}, is_error=True
+                ))
+
         def do_POST(self) -> None:
             route = urlsplit(self.path).path
+            if route == "/mcp":
+                if not self._authorized():
+                    self._send_json(401, {"error": "valid bearer authentication is required"})
+                    return
+                payload = self._read_json()
+                if payload is not None:
+                    self._handle_mcp(payload)
+                return
             if route not in {"/v1/workflows/validate", "/v1/workflows/run"}:
                 self._send_json(404, {"error": "route not found"})
                 return
@@ -330,6 +642,7 @@ def main() -> int:
                 str(Path.home() / ".astra" / "workspace"),
             )),
             max_request_bytes=int(os.environ.get("ASTRA_MAX_REQUEST_BYTES", str(1024 * 1024))),
+            allowed_origins=frozenset(item.strip() for item in os.environ.get("ASTRA_ALLOWED_ORIGINS", "").split(",") if item.strip()),
         )
         host = os.environ.get("ASTRA_HOST_BIND", "127.0.0.1")
         port = int(os.environ.get("ASTRA_HOST_PORT", "8787"))

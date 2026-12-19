@@ -26,8 +26,13 @@ ASTRA does not alter an AI model's weights, hidden capabilities, or system permi
 | Central Memory Engine (v0.8) | Store projects, typed knowledge records, and tasks in SQLite; enforce primary/foreign keys and schema constraints; search records and validate database integrity. |
 | Quality Gate (v0.9) | Audit workflow execution summaries, step states, required-engine coverage, duplicate IDs, timestamps, and human-review flags; produce PASS/WARN/FAIL reports. |
 | Release utilities (v1.0) | Back up and restore SQLite memory with validation and explicit overwrite protection; diagnose Python runtime, required files, imports, workflow manifest, and initialized stores. |
+| Hosted/MCP Adapter (v1.2) | Expose a bearer-authenticated REST API and stateless MCP Streamable HTTP endpoint with health, validation, and allow-listed workflow execution tools. |
 
 All Python tools use the standard library only. No third-party package is required.
+
+## Hosted execution and MCP bridge (v1.2)
+
+The optional service in [HOSTED_ADAPTER/README_FA.md](HOSTED_ADAPTER/README_FA.md) exposes the local workflow engines through a restricted REST API and an MCP Streamable HTTP endpoint at `/mcp`. It binds to localhost by default and requires bearer authentication. Remote deployment requires HTTPS, secret management, network controls, and an eligible MCP client/account. The source code does not deploy itself or connect ChatGPT automatically.
 
 ## Quick start
 

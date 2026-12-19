@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ASTRA Hosted Execution Adapter",
-    "version": "1.1.0",
-    "description": "Single-tenant, bearer-authenticated API for validating and running allow-listed ASTRA workflows. The server must be deployed behind HTTPS before remote use."
+    "version": "1.2.0",
+    "description": "Single-tenant, bearer-authenticated ASTRA REST API and stateless MCP Streamable HTTP endpoint. Deploy behind HTTPS before remote use."
   },
   "servers": [
     {
@@ -30,11 +30,21 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "status": {"type": "string"},
-                    "service": {"type": "string"},
-                    "version": {"type": "string"}
+                    "status": {
+                      "type": "string"
+                    },
+                    "service": {
+                      "type": "string"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
                   },
-                  "required": ["status", "service", "version"]
+                  "required": [
+                    "status",
+                    "service",
+                    "version"
+                  ]
                 }
               }
             }
@@ -50,17 +60,29 @@
           "required": true,
           "content": {
             "application/json": {
-              "schema": {"$ref": "#/components/schemas/ValidateRequest"}
+              "schema": {
+                "$ref": "#/components/schemas/ValidateRequest"
+              }
             }
           }
         },
         "responses": {
           "200": {
             "description": "Manifest passed structural and allow-list validation",
-            "content": {"application/json": {"schema": {"type": "object"}}}
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
           },
-          "400": {"description": "Invalid manifest"},
-          "401": {"description": "Missing or invalid bearer token"}
+          "400": {
+            "description": "Invalid manifest"
+          },
+          "401": {
+            "description": "Missing or invalid bearer token"
+          }
         }
       }
     },
@@ -73,19 +95,129 @@
           "required": true,
           "content": {
             "application/json": {
-              "schema": {"$ref": "#/components/schemas/RunRequest"}
+              "schema": {
+                "$ref": "#/components/schemas/RunRequest"
+              }
             }
           }
         },
         "responses": {
           "200": {
             "description": "Workflow execution report and bounded text artifacts",
-            "content": {"application/json": {"schema": {"type": "object"}}}
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
           },
-          "400": {"description": "Invalid manifest or input files"},
-          "401": {"description": "Missing or invalid bearer token"},
-          "409": {"description": "Another workflow is already running"},
-          "413": {"description": "Request exceeds size limits"}
+          "400": {
+            "description": "Invalid manifest or input files"
+          },
+          "401": {
+            "description": "Missing or invalid bearer token"
+          },
+          "409": {
+            "description": "Another workflow is already running"
+          },
+          "413": {
+            "description": "Request exceeds size limits"
+          }
+        }
+      }
+    },
+    "/mcp": {
+      "post": {
+        "operationId": "astraMcpStreamableHttp",
+        "summary": "MCP Streamable HTTP endpoint",
+        "description": "Stateless MCP endpoint using protocol version 2026-07-28. Requires bearer authentication, Accept: application/json, text/event-stream, MCP-Protocol-Version and Mcp-Method headers, and request metadata in params._meta. tools/call also requires Mcp-Name. Exposes astra_health, astra_validate_workflow, and astra_run_workflow.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "jsonrpc",
+                  "id",
+                  "method",
+                  "params"
+                ],
+                "properties": {
+                  "jsonrpc": {
+                    "const": "2.0"
+                  },
+                  "id": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "integer"
+                      }
+                    ]
+                  },
+                  "method": {
+                    "enum": [
+                      "ping",
+                      "tools/list",
+                      "tools/call"
+                    ]
+                  },
+                  "params": {
+                    "type": "object",
+                    "properties": {
+                      "_meta": {
+                        "type": "object",
+                        "required": [
+                          "io.modelcontextprotocol/protocolVersion",
+                          "io.modelcontextprotocol/clientCapabilities"
+                        ],
+                        "properties": {
+                          "io.modelcontextprotocol/protocolVersion": {
+                            "const": "2026-07-28"
+                          },
+                          "io.modelcontextprotocol/clientCapabilities": {
+                            "type": "object"
+                          },
+                          "io.modelcontextprotocol/clientInfo": {
+                            "type": "object"
+                          }
+                        }
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "arguments": {
+                        "type": "object"
+                      }
+                    },
+                    "required": [
+                      "_meta"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "MCP JSON-RPC response"
+          },
+          "400": {
+            "description": "Invalid MCP request, unsupported protocol version, or header mismatch"
+          },
+          "401": {
+            "description": "Missing or invalid bearer token"
+          },
+          "403": {
+            "description": "Origin not allowed"
+          },
+          "406": {
+            "description": "Required Accept media types are missing"
+          }
         }
       }
     }
@@ -100,51 +232,108 @@
     "schemas": {
       "ValidateRequest": {
         "type": "object",
-        "required": ["manifest"],
+        "required": [
+          "manifest"
+        ],
         "properties": {
-          "manifest": {"$ref": "#/components/schemas/WorkflowManifest"}
+          "manifest": {
+            "$ref": "#/components/schemas/WorkflowManifest"
+          }
         },
         "additionalProperties": false
       },
       "RunRequest": {
         "type": "object",
-        "required": ["manifest"],
+        "required": [
+          "manifest"
+        ],
         "properties": {
-          "manifest": {"$ref": "#/components/schemas/WorkflowManifest"},
+          "manifest": {
+            "$ref": "#/components/schemas/WorkflowManifest"
+          },
           "files": {
             "type": "object",
             "description": "Map of relative input file paths to JSON objects. Keys must exactly match manifest step input references.",
-            "additionalProperties": {"type": "object"}
+            "additionalProperties": {
+              "type": "object"
+            }
           }
         },
         "additionalProperties": false
       },
       "WorkflowManifest": {
         "type": "object",
-        "required": ["workflow_id", "title", "steps"],
+        "required": [
+          "workflow_id",
+          "title",
+          "steps"
+        ],
         "properties": {
-          "workflow_id": {"type": "string", "maxLength": 64},
-          "title": {"type": "string"},
-          "workspace": {"type": "string", "default": "./astra_workspace"},
-          "stop_on_error": {"type": "boolean", "default": true},
+          "workflow_id": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "title": {
+            "type": "string"
+          },
+          "workspace": {
+            "type": "string",
+            "default": "./astra_workspace"
+          },
+          "stop_on_error": {
+            "type": "boolean",
+            "default": true
+          },
           "required_engines": {
             "type": "array",
-            "items": {"type": "string", "enum": ["research", "reasoning", "engineering", "memory"]}
+            "items": {
+              "type": "string",
+              "enum": [
+                "research",
+                "reasoning",
+                "engineering",
+                "memory"
+              ]
+            }
           },
           "steps": {
             "type": "array",
             "maxItems": 40,
             "items": {
               "type": "object",
-              "required": ["id", "engine", "operation"],
+              "required": [
+                "id",
+                "engine",
+                "operation"
+              ],
               "properties": {
-                "id": {"type": "string"},
-                "engine": {"type": "string", "enum": ["research", "reasoning", "engineering", "memory"]},
-                "operation": {"type": "string"},
-                "input": {"type": "string"},
-                "output": {"type": "string"},
-                "json_output": {"type": "string"},
-                "query": {"type": "string"}
+                "id": {
+                  "type": "string"
+                },
+                "engine": {
+                  "type": "string",
+                  "enum": [
+                    "research",
+                    "reasoning",
+                    "engineering",
+                    "memory"
+                  ]
+                },
+                "operation": {
+                  "type": "string"
+                },
+                "input": {
+                  "type": "string"
+                },
+                "output": {
+                  "type": "string"
+                },
+                "json_output": {
+                  "type": "string"
+                },
+                "query": {
+                  "type": "string"
+                }
               }
             }
           }

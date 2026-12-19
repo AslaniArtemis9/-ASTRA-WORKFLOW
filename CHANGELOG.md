@@ -1,3 +1,11 @@
+## 1.2.0 — MCP Streamable HTTP bridge (development branch)
+- Add a stateless `/mcp` endpoint using MCP protocol version `2026-07-28` alongside the existing REST API.
+- Expose three tools: service health, workflow validation, and allow-listed workflow execution.
+- Require bearer authentication, validate MCP protocol and method/name headers against the JSON-RPC body, and reject untrusted browser origins.
+- Mark workflow execution as a modifying/destructive tool; expose read-only hints for health and validation.
+- Extend host adapter tests and Doctor/CI coverage for the MCP contract.
+- This branch does not deploy an HTTPS endpoint or establish a ChatGPT account connection.
+
 ## 1.1.0 — Hosted execution adapter (development branch)
 - Add bearer-authenticated HTTP endpoints for health, workflow validation, and allow-listed workflow execution.
 - Bind to localhost by default; require an explicit acknowledgement for non-loopback binding and document TLS reverse-proxy requirements.
