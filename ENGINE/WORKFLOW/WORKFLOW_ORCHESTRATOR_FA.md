@@ -1,7 +1,7 @@
 # ASTRA Workflow Orchestrator — نسخهٔ ۰.۷
 
 ## هدف
-هماهنگ‌سازی عملیات مشخص موتورهای پژوهش، استدلال و مهندسی در یک گردش‌کار JSON قابل اعتبارسنجی و تکرار.
+هماهنگ‌سازی عملیات مشخص موتورهای پژوهش، استدلال، مهندسی و حافظه در یک گردش‌کار JSON قابل اعتبارسنجی و تکرار.
 
 ## اصول طراحی
 - فقط عملیات صریح و allow-list شده اجرا می‌شوند.
@@ -16,6 +16,7 @@
 - research: init, add-source, add-claim, validate, report
 - reasoning: validate, analyze
 - engineering: init, add-project, add-issue, add-change, validate, report
+- memory: init, add-project, add-record, add-task, search, validate, report
 
 ## اجرای نمونه
 از ریشهٔ مخزن:
@@ -29,5 +30,6 @@ python TOOLS/workflow_cli.py run --manifest EXAMPLES/workflow.example.json --rep
 ## نکته‌های عملیاتی
 - این هماهنگ‌ساز، موتورهای Python محلی را اجرا می‌کند؛ صرف افزودن فایل‌ها به ChatGPT Project اجرای خودکار ایجاد نمی‌کند.
 - نتیجهٔ تحلیل تصمیم، رتبه‌بندی ترجیح تحت ورودی‌هاست و نیازمند بازبینی انسانی است.
-- گزارش‌های research و engineering بر اساس داده‌های ثبت‌شده ساخته می‌شوند و ادعاهای علمی یا کیفیت واقعی کد را مستقل اثبات نمی‌کنند.
-- داده‌ها در فایل‌های محلی JSON/Markdown ذخیره می‌شوند؛ همگام‌سازی ابری و چندکاربره در این نسخه پیاده نشده است.
+- گزارش‌های research، engineering و memory بر اساس داده‌های ثبت‌شده ساخته می‌شوند و ادعاهای علمی یا کیفیت واقعی کد را مستقل اثبات نمی‌کنند.
+- داده‌های research و engineering در فایل‌های JSON محلی و حافظه در SQLite ذخیره می‌شوند؛ همگام‌سازی ابری و چندکاربره در این نسخه پیاده نشده است.
+- حافظهٔ مرکزی SQLite، مستقل از حافظهٔ داخلی ChatGPT است و گفتگوها را خودکار جمع‌آوری نمی‌کند.
