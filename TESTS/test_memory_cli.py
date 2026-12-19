@@ -4,8 +4,8 @@ import unittest
 from pathlib import Path
 
 from TOOLS.memory_cli import (
-    add_project, add_record, add_task, build_report, init_memory,
-    search_memory, validate_memory,
+    add_project, add_record, add_task, backup_memory, build_report, init_memory,
+    restore_memory, search_memory, validate_memory,
 )
 
 
@@ -74,6 +74,32 @@ class CentralMemoryTests(unittest.TestCase):
     def test_workspace_requires_initialization(self):
         missing = self.workspace.parent / "missing"
         self.assertTrue(validate_memory(missing))
+
+    def test_backup_and_restore_preserve_records(self):
+        add_project(self.workspace, self.project())
+        add_record(self.workspace, {
+            "record_id": "BACKUP-01", "project_id": "ASTRA-01",
+            "title": "Backup test", "content": "Persist this memory"
+        })
+        backup = backup_memory(self.workspace, self.workspace.parent / "memory-backup.sqlite3")
+        restored_workspace = self.workspace.parent / "restored"
+        restored_db = restore_memory(restored_workspace, backup)
+        self.assertTrue(restored_db.exists())
+        self.assertEqual(validate_memory(restored_workspace), [])
+        hits = search_memory(restored_workspace, "Persist this memory")
+        self.assertTrue(any(hit["item_id"] == "BACKUP-01" for hit in hits))
+
+    def test_restore_refuses_overwrite_without_explicit_flag(self):
+        backup = backup_memory(self.workspace, self.workspace.parent / "protected-backup.sqlite3")
+        with self.assertRaises(FileExistsError):
+            restore_memory(self.workspace, backup, overwrite=False)
+
+    def test_restore_overwrite_requires_explicit_flag_and_succeeds(self):
+        add_project(self.workspace, self.project())
+        backup = backup_memory(self.workspace, self.workspace.parent / "replace-backup.sqlite3")
+        restored = restore_memory(self.workspace, backup, overwrite=True)
+        self.assertTrue(restored.exists())
+        self.assertEqual(validate_memory(self.workspace), [])
 
 
 if __name__ == "__main__":
