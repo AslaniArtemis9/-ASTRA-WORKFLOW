@@ -84,6 +84,13 @@ class QualityEngineTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             audit_execution([])
 
+    def test_unhashable_status_is_reported_not_crashed(self):
+        report = self.report()
+        report["steps"][0]["status"] = ["success"]
+        result = audit_execution(report)
+        self.assertEqual(result["status"], "FAIL")
+        self.assertIn("STEP_STATUS_INVALID", [x["code"] for x in result["findings"]])
+
 
 if __name__ == "__main__":
     unittest.main()
