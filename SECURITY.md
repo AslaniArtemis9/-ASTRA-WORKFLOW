@@ -31,3 +31,6 @@ The adapter binds to loopback by default and requires an environment-provided be
 ## MCP endpoint
 
 The optional `/mcp` endpoint implements stateless Streamable HTTP for MCP protocol version 2026-07-28. It requires the same bearer token as the REST adapter, validates protocol/method/name headers against the JSON-RPC body, validates `Origin` when present, and exposes only health, workflow validation, and allow-listed execution tools. Workflow execution is a modifying operation and must only be invoked when the user explicitly requested it. Custom MCP server deployment still requires HTTPS, secret management, network controls, and client-side permission review. The endpoint does not imply that a given ChatGPT plan or workspace may register custom MCP servers.
+
+
+The MCP endpoint implements `server/discover` and stamps server identity metadata on modern responses. Client notifications are rejected because the selected Streamable HTTP core revision does not define general client-to-server notifications. The endpoint remains stateless and single-tenant; it is not a production deployment by itself.
