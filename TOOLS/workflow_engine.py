@@ -97,10 +97,11 @@ def validate_manifest(data: Any) -> list[str]:
             errors.append(f"{prefix}: unknown engine {engine_name}")
         elif not isinstance(operation, str) or operation not in OPERATIONS[engine_name]:
             errors.append(f"{prefix}: unsupported operation {engine_name}.{operation}")
-        if (engine_name, operation) in REQUIRED_INPUT and not (isinstance(step.get("input"), str) and step["input"].strip()):
-            errors.append(f"{prefix}: {engine_name}.{operation} requires input")
-        if (engine_name, operation) in REQUIRED_OUTPUT and not (isinstance(step.get("output"), str) and step["output"].strip()):
-            errors.append(f"{prefix}: {engine_name}.{operation} requires output")
+        if isinstance(engine_name, str) and isinstance(operation, str):
+            if (engine_name, operation) in REQUIRED_INPUT and not (isinstance(step.get("input"), str) and step["input"].strip()):
+                errors.append(f"{prefix}: {engine_name}.{operation} requires input")
+            if (engine_name, operation) in REQUIRED_OUTPUT and not (isinstance(step.get("output"), str) and step["output"].strip()):
+                errors.append(f"{prefix}: {engine_name}.{operation} requires output")
         if engine_name == "reasoning" and operation == "analyze":
             if step.get("output") is not None and not isinstance(step.get("output"), str):
                 errors.append(f"{prefix}.output must be a relative path string")
@@ -152,9 +153,10 @@ def _validate_research(workspace: Path) -> list[str]:
         if claim.get("confidence") not in {"high", "medium", "low", "unknown"}:
             errors.append(f"claim[{index}]: invalid confidence")
         cid = claim.get("claim_id")
-        if cid in claim_ids:
-            errors.append(f"claim[{index}]: duplicate claim_id {cid}")
-        claim_ids.add(cid)
+        if isinstance(cid, str):
+            if cid in claim_ids:
+                errors.append(f"claim[{index}]: duplicate claim_id {cid}")
+            claim_ids.add(cid)
         supporting = claim.get("supporting_sources", [])
         contradicting = claim.get("contradicting_sources", [])
         if not isinstance(supporting, list) or not isinstance(contradicting, list):
