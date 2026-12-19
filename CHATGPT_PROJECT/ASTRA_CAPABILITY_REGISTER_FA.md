@@ -1,6 +1,7 @@
 # ثبت قابلیت‌ها و مرزهای ASTRA
 
 **مبنای ثبت:** وضعیت مستند مخزن ASTRA WORKFLOW 1.2.1  
+**نسخهٔ بستهٔ مرجع:** 1.1.0  
 **کاربرد:** جلوگیری از اشتباه گرفتن دستورالعمل، کد موجود، اجرای واقعی و قابلیت آینده.
 
 ## 1. طبقه‌بندی وضعیت
@@ -26,7 +27,8 @@
 | Doctor / backup / restore | Implemented / Runnable locally | محیط Python و مسیرهای محلی |
 | HTTP Hosted Adapter | Implemented | استقرار امن و پیکربندی محیط |
 | MCP endpoint | Implemented | میزبان در دسترس، احراز هویت و کلاینت سازگار |
-| دستورالعمل ChatGPT Project | Available in this Project پس از بارگذاری | فایل‌ها و Project Instructions |
+| دستورالعمل و فایل‌های مرجع Project | Available in this Project پس از بارگذاری | فایل‌ها و Project Instructions |
+| اعتبارسنجی محلی بستهٔ مرجع | Implemented / Runnable locally | اجرای `python TOOLS/project_pack_doctor.py` |
 | اجرای خودکار Python در ChatGPT Project | Not provided by file upload | محیط اجرا و اتصال ابزار مستقل |
 | همگام‌سازی خودکار چت با SQLite | Not implemented | طراحی و توسعهٔ همگام‌سازی مجاز |
 | تغییر وزن‌ها یا توانایی ذاتی GPT | خارج از دامنه | ASTRA چنین تغییری انجام نمی‌دهد |
@@ -35,7 +37,7 @@
 
 وجود کد سرور در مخزن به معنی آنلاین بودن سرویس نیست. برای اعلام Deployed باید URL واقعی HTTPS، پاسخ سلامت و وضعیت محیط استقرار بررسی شود.
 
-وجود endpoint MCP به معنی Connected بودن ChatGPT یا هر کلاینت دیگری نیست. برای اعلام Connected باید کلاینت واقعی متصل شود و ابزارهای منتشرشده با موفقیت فراخوانی شوند.
+وجود endpoint MCP به معنی Connected بودن ChatGPT یا هر کلاینت دیگری نیست. اتصال مستقیم ChatGPT در مسیر فعلی Project-file موردنیاز نیست و نباید به‌عنوان معیار تکمیل این مسیر ثبت شود.
 
 ## 4. تفسیر Quality Gate
 
@@ -53,6 +55,7 @@ PASS، صحت علمی، کیفیت واقعی کد یا مناسب‌بودن �
 - حافظهٔ SQLite محلی است و خودکار از ChatGPT چت جمع‌آوری نمی‌کند.
 - Orchestrator فقط عملیات allow-list شده را اجرا می‌کند.
 - Hosted Adapter در حالت فعلی تک‌مستاجری است و به پیکربندی امن استقرار نیاز دارد.
+- اعتبارسنج Project Pack فقط ساختار فایل‌های موجود در مخزن را بررسی می‌کند؛ فایل‌های بارگذاری‌شده در Project را نمی‌خواند.
 
 ## 6. قانون گزارش‌دهی
 
