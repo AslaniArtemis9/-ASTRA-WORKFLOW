@@ -16,6 +16,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+      - name: Validate Project reference pack manifest
+        run: >-
+          python -c "import json, pathlib; p=pathlib.Path('CHATGPT_PROJECT/REFERENCE_PACK_MANIFEST.json'); d=json.loads(p.read_text(encoding='utf-8')); assert d['schema_version']=='1.0'; assert d['reference_pack_version']=='1.1'; assert d['software_baseline']=='1.2.1'; paths=['ASTRA_PROJECT_INSTRUCTIONS_FA.md']+[x['path'] for x in d['required_files']]; missing=[x for x in paths if not pathlib.Path(x).is_file()]; assert not missing, f'Missing reference files: {missing}'"
       - name: Run unit tests
         run: python -m unittest discover -s TESTS -v
       - name: Validate reasoning example
