@@ -84,6 +84,13 @@ class HostedAdapterTests(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertEqual(body["error"], "invalid workflow manifest")
 
+    def test_hidden_workspace_paths_are_rejected(self):
+        manifest = self.sample_manifest()
+        manifest["workspace"] = ".private"
+        status, body = self.request("/v1/workflows/validate", {"manifest": manifest})
+        self.assertEqual(status, 400)
+        self.assertEqual(body["error"], "invalid workflow manifest")
+
     def test_validate_rejects_shell_or_unknown_operations(self):
         manifest = {
             "workflow_id": "BAD", "title": "Unsafe operation",
