@@ -1,0 +1,155 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ASTRA Hosted Execution Adapter",
+    "version": "1.1.0",
+    "description": "Single-tenant, bearer-authenticated API for validating and running allow-listed ASTRA workflows. The server must be deployed behind HTTPS before remote use."
+  },
+  "servers": [
+    {
+      "url": "https://YOUR-ASTRA-HOST",
+      "description": "Replace with the HTTPS origin of your deployed adapter."
+    }
+  ],
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "astraHealth",
+        "summary": "Check adapter health",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Adapter is responding",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {"type": "string"},
+                    "service": {"type": "string"},
+                    "version": {"type": "string"}
+                  },
+                  "required": ["status", "service", "version"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workflows/validate": {
+      "post": {
+        "operationId": "validateAstraWorkflow",
+        "summary": "Validate an ASTRA workflow manifest",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/ValidateRequest"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Manifest passed structural and allow-list validation",
+            "content": {"application/json": {"schema": {"type": "object"}}}
+          },
+          "400": {"description": "Invalid manifest"},
+          "401": {"description": "Missing or invalid bearer token"}
+        }
+      }
+    },
+    "/v1/workflows/run": {
+      "post": {
+        "operationId": "runAstraWorkflow",
+        "summary": "Run an allow-listed ASTRA workflow",
+        "description": "Input files must be JSON objects whose keys exactly match the manifest input paths. A workflow failure is returned as a report with status failed; it is not represented as a successful run.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {"$ref": "#/components/schemas/RunRequest"}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Workflow execution report and bounded text artifacts",
+            "content": {"application/json": {"schema": {"type": "object"}}}
+          },
+          "400": {"description": "Invalid manifest or input files"},
+          "401": {"description": "Missing or invalid bearer token"},
+          "409": {"description": "Another workflow is already running"},
+          "413": {"description": "Request exceeds size limits"}
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "ValidateRequest": {
+        "type": "object",
+        "required": ["manifest"],
+        "properties": {
+          "manifest": {"$ref": "#/components/schemas/WorkflowManifest"}
+        },
+        "additionalProperties": false
+      },
+      "RunRequest": {
+        "type": "object",
+        "required": ["manifest"],
+        "properties": {
+          "manifest": {"$ref": "#/components/schemas/WorkflowManifest"},
+          "files": {
+            "type": "object",
+            "description": "Map of relative input file paths to JSON objects. Keys must exactly match manifest step input references.",
+            "additionalProperties": {"type": "object"}
+          }
+        },
+        "additionalProperties": false
+      },
+      "WorkflowManifest": {
+        "type": "object",
+        "required": ["workflow_id", "title", "steps"],
+        "properties": {
+          "workflow_id": {"type": "string", "maxLength": 64},
+          "title": {"type": "string"},
+          "workspace": {"type": "string", "default": "./astra_workspace"},
+          "stop_on_error": {"type": "boolean", "default": true},
+          "required_engines": {
+            "type": "array",
+            "items": {"type": "string", "enum": ["research", "reasoning", "engineering", "memory"]}
+          },
+          "steps": {
+            "type": "array",
+            "maxItems": 40,
+            "items": {
+              "type": "object",
+              "required": ["id", "engine", "operation"],
+              "properties": {
+                "id": {"type": "string"},
+                "engine": {"type": "string", "enum": ["research", "reasoning", "engineering", "memory"]},
+                "operation": {"type": "string"},
+                "input": {"type": "string"},
+                "output": {"type": "string"},
+                "json_output": {"type": "string"},
+                "query": {"type": "string"}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
