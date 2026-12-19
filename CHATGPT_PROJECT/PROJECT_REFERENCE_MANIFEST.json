@@ -1,0 +1,54 @@
+{
+  "schema_version": "1.0",
+  "pack_version": "1.1.0",
+  "astra_version": "1.2.1",
+  "language": "fa",
+  "description": "Authoritative reference files for operating ASTRA through a ChatGPT Project.",
+  "files": [
+    {
+      "id": "project-instructions",
+      "path": "ASTRA_PROJECT_INSTRUCTIONS_FA.md",
+      "role": "Project-level operating instructions and mandatory workflow rules.",
+      "required": true
+    },
+    {
+      "id": "handbook",
+      "path": "CHATGPT_PROJECT/ASTRA_PROJECT_HANDBOOK_FA.md",
+      "role": "Architecture, operating cycle, evidence, decision, memory, security, and delivery contracts.",
+      "required": true
+    },
+    {
+      "id": "capability-register",
+      "path": "CHATGPT_PROJECT/ASTRA_CAPABILITY_REGISTER_FA.md",
+      "role": "Verified capability states, execution requirements, and limitations.",
+      "required": true
+    },
+    {
+      "id": "session-handoff",
+      "path": "CHATGPT_PROJECT/ASTRA_SESSION_HANDOFF_TEMPLATE_FA.md",
+      "role": "Session record and continuity template.",
+      "required": true
+    },
+    {
+      "id": "governance",
+      "path": "CHATGPT_PROJECT/ASTRA_REFERENCE_GOVERNANCE_FA.md",
+      "role": "Rules for versioning, updating, validating, and loading the reference pack.",
+      "required": true
+    }
+  ],
+  "precedence": [
+    "Safety, privacy, law, and verified external constraints",
+    "Current tool evidence and repository state",
+    "ASTRA_PROJECT_INSTRUCTIONS_FA.md",
+    "ASTRA_PROJECT_HANDBOOK_FA.md",
+    "ASTRA_CAPABILITY_REGISTER_FA.md",
+    "ASTRA_REFERENCE_GOVERNANCE_FA.md",
+    "ASTRA_SESSION_HANDOFF_TEMPLATE_FA.md",
+    "Explicit current user instructions that do not conflict with higher-priority constraints"
+  ],
+  "notes": [
+    "This manifest validates repository-side reference files; it cannot inspect files uploaded to a ChatGPT Project.",
+    "Project file uploads provide context and instructions only. They do not execute Python engines or access local SQLite memory.",
+    "Update pack_version when the reference-pack contents or operating contract changes. Keep astra_version aligned with the software release being documented."
+  ]
+}
