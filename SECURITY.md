@@ -2,7 +2,7 @@
 
 ## Scope
 
-ASTRA is a local workflow framework. It is not a security boundary and does not provide hosted execution, account-level access control, or encryption at rest.
+ASTRA is not a security boundary. Version 1.1 includes an optional single-tenant HTTP adapter, but the repository does not operate a hosted endpoint, provide account-level access control, or encrypt workspace data at rest.
 
 ## Protect sensitive data
 
@@ -21,3 +21,8 @@ Rotate any secret accidentally published. Report security issues privately to th
 ## Limitations
 
 The allow-listed workflow runner avoids arbitrary shell-command execution through workflow manifests, but ASTRA is not a sandbox for untrusted Python code. Only run repository code you have reviewed and trust. Users remain responsible for reviewing generated output, securing their execution environment, and protecting their data.
+
+
+## Hosted adapter
+
+The adapter binds to loopback by default and requires an environment-provided bearer token of at least 32 characters. Do not expose its plain HTTP listener directly to the Internet. Remote deployment requires a TLS reverse proxy, firewall policy, secret manager, monitoring, and a private workspace outside the repository. The initial adapter is single-tenant and serializes workflow execution in one workspace; it is not a sandbox for untrusted Python code. Uploaded request files are limited JSON objects and are removed after the request, while engine data and generated outputs remain in the configured private workspace.
