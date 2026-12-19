@@ -65,6 +65,7 @@ class WorkflowEngineTests(unittest.TestCase):
         manifest = {
             "workflow_id": "WF-INTEGRATION", "title": "Three-engine integration",
             "workspace": "runtime",
+            "required_engines": ["research", "reasoning", "engineering", "memory"],
             "steps": [
                 {"id": "research-init", "engine": "research", "operation": "init"},
                 {"id": "research-check", "engine": "research", "operation": "validate"},
@@ -88,6 +89,7 @@ class WorkflowEngineTests(unittest.TestCase):
         self.assertEqual(result["status"], "success")
         self.assertEqual(result["summary"]["failed"], 0)
         self.assertEqual(result["summary"]["success"], 15)
+        self.assertEqual(result["quality"]["status"], "PASS")
         self.assertTrue((self.root / "runtime/reports/decision.md").exists())
         self.assertTrue((self.root / "runtime/reports/decision.json").exists())
         self.assertTrue((self.root / "runtime/reports/engineering.md").exists())
