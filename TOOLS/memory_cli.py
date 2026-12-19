@@ -231,6 +231,58 @@ def validate_memory(workspace: str | Path) -> list[str]:
     return errors
 
 
+
+def backup_memory(workspace: str | Path, destination: str | Path) -> Path:
+    source_path = database_path(workspace).resolve()
+    target = Path(destination).resolve()
+    if source_path == target:
+        raise ValueError("backup destination must differ from the active database")
+    if target.exists():
+        raise FileExistsError(f"backup already exists: {target}")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with closing(_connect(source_path)) as source, closing(sqlite3.connect(target)) as backup:
+        source.backup(backup)
+        integrity = backup.execute("PRAGMA integrity_check").fetchone()[0]
+        version = backup.execute("PRAGMA user_version").fetchone()[0]
+        if integrity != "ok" or version != SCHEMA_VERSION:
+            target.unlink(missing_ok=True)
+            raise ValueError("created backup failed integrity or schema validation")
+    return target
+
+
+def restore_memory(workspace: str | Path, source: str | Path, overwrite: bool = False) -> Path:
+    backup_path = Path(source).resolve()
+    if not backup_path.is_file():
+        raise FileNotFoundError(f"backup file does not exist: {backup_path}")
+    root = Path(workspace)
+    root.mkdir(parents=True, exist_ok=True)
+    target = database_path(root).resolve()
+    if backup_path == target:
+        raise ValueError("restore source must differ from the active database")
+    if target.exists() and not overwrite:
+        raise FileExistsError("active database already exists; pass --overwrite to replace it")
+    temporary = target.with_name(target.name + ".restore.tmp")
+    if temporary.exists():
+        raise FileExistsError(f"temporary restore file already exists: {temporary}")
+    try:
+        with closing(sqlite3.connect(backup_path)) as backup:
+            integrity = backup.execute("PRAGMA integrity_check").fetchone()[0]
+            version = backup.execute("PRAGMA user_version").fetchone()[0]
+            foreign_errors = backup.execute("PRAGMA foreign_key_check").fetchall()
+            if integrity != "ok" or version != SCHEMA_VERSION or foreign_errors:
+                raise ValueError("backup failed integrity, schema, or foreign-key validation")
+            with closing(sqlite3.connect(temporary)) as restored:
+                backup.backup(restored)
+                restored_integrity = restored.execute("PRAGMA integrity_check").fetchone()[0]
+                if restored_integrity != "ok":
+                    raise ValueError("restored database failed integrity_check")
+        temporary.replace(target)
+    except Exception:
+        temporary.unlink(missing_ok=True)
+        raise
+    return target
+
+
 def build_report(workspace: str | Path) -> str:
     with closing(_connect(database_path(workspace))) as connection:
         project_count = connection.execute("SELECT COUNT(*) FROM projects").fetchone()[0]
@@ -264,6 +316,11 @@ def main(argv: list[str] | None = None) -> int:
     search.add_argument("--query", required=True)
     search.add_argument("--limit", type=int, default=20)
     sub.add_parser("validate")
+    backup = sub.add_parser("backup")
+    backup.add_argument("--output", required=True)
+    restore = sub.add_parser("restore")
+    restore.add_argument("--input", required=True)
+    restore.add_argument("--overwrite", action="store_true", help="explicitly replace the current database")
     report = sub.add_parser("report")
     report.add_argument("--output")
     args = parser.parse_args(argv)
@@ -286,6 +343,10 @@ def main(argv: list[str] | None = None) -> int:
                 print("\n".join(errors), file=sys.stderr)
                 return 1
             print("Memory database is valid.")
+        elif args.command == "backup":
+            print(f"Backup created: {backup_memory(args.workspace, args.output)}")
+        elif args.command == "restore":
+            print(f"Database restored: {restore_memory(args.workspace, args.input, args.overwrite)}")
         elif args.command == "report":
             value = build_report(args.workspace)
             if args.output:
