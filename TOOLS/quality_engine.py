@@ -69,7 +69,7 @@ def audit_execution(report: Any, required_engines: list[str] | None = None) -> d
             findings.append(_finding("OPERATION_MISSING", "medium", "Step has no operation name.", step_id))
 
         status = step.get("status")
-        if status not in ALLOWED_STATUSES:
+        if not isinstance(status, str) or status not in ALLOWED_STATUSES:
             findings.append(_finding("STEP_STATUS_INVALID", "critical", f"Step has invalid status: {status!r}.", step_id))
             continue
         actual_counts[status] += 1
@@ -103,7 +103,7 @@ def audit_execution(report: Any, required_engines: list[str] | None = None) -> d
             findings.append(_finding("REQUIRED_ENGINE_MISSING", "high", f"Required engine '{engine}' did not run."))
 
     workflow_status = report.get("status")
-    if workflow_status not in {"success", "failed"}:
+    if not isinstance(workflow_status, str) or workflow_status not in {"success", "failed"}:
         findings.append(_finding("WORKFLOW_STATUS_INVALID", "critical", "Workflow report has an invalid overall status."))
     elif workflow_status == "failed" and actual_counts["failed"] == 0:
         findings.append(_finding("WORKFLOW_STATUS_INCONSISTENT", "critical", "Workflow is marked failed but no step is marked failed."))
