@@ -1,3 +1,8 @@
+# 1.3.0 — Project reference pack governance (in progress)
+- Add a canonical manifest for the four required ChatGPT Project reference files.
+- Define file roles, authority order, consistency rules, and manual update boundaries.
+- Update Project handbook, capability register, instructions, and session handoff template.
+
 ## 1.2.1 — MCP discovery and metadata compliance (merged)
 - Implement the required `server/discover` RPC for the 2026-07-28 stateless protocol.
 - Advertise supported protocol versions and the tools capability; include cache hints and server identity metadata.
