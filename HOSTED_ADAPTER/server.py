@@ -401,10 +401,8 @@ def make_server(host: str, port: int, config: AdapterConfig) -> ThreadingHTTPSer
                 self._send_json(400, _mcp_error(request_id, -32600, "Invalid JSON-RPC request"))
                 return
             if request_id is None:
-                # The current Streamable HTTP revision has no general client notification flow.
-                self.send_response(202)
-                self.send_header("Content-Length", "0")
-                self.end_headers()
+                # The selected Streamable HTTP core revision has no general client-to-server notifications.
+                self._send_json(400, _mcp_error(None, -32600, "Client notifications are not supported on this transport"))
                 return
             if isinstance(request_id, bool) or not isinstance(request_id, (str, int, float)):
                 self._send_json(400, _mcp_error(None, -32600, "Invalid JSON-RPC request id"))
