@@ -26,3 +26,8 @@ The allow-listed workflow runner avoids arbitrary shell-command execution throug
 ## Hosted adapter
 
 The adapter binds to loopback by default and requires an environment-provided bearer token of at least 32 characters. Do not expose its plain HTTP listener directly to the Internet. Remote deployment requires a TLS reverse proxy, firewall policy, secret manager, monitoring, and a private workspace outside the repository. The initial adapter is single-tenant and serializes workflow execution in one workspace; it is not a sandbox for untrusted Python code. Uploaded request files are limited JSON objects and are removed after the request, while engine data and generated outputs remain in the configured private workspace.
+
+
+## MCP endpoint
+
+The optional `/mcp` endpoint implements stateless Streamable HTTP for MCP protocol version 2026-07-28. It requires the same bearer token as the REST adapter, validates protocol/method/name headers against the JSON-RPC body, validates `Origin` when present, and exposes only health, workflow validation, and allow-listed execution tools. Workflow execution is a modifying operation and must only be invoked when the user explicitly requested it. Custom MCP server deployment still requires HTTPS, secret management, network controls, and client-side permission review. The endpoint does not imply that a given ChatGPT plan or workspace may register custom MCP servers.
