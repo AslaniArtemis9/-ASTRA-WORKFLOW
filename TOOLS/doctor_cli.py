@@ -13,10 +13,12 @@ REQUIRED_FILES = [
     "README.md", "VERSION", "TOOLS/research_cli.py", "TOOLS/reasoning_cli.py",
     "TOOLS/engineering_cli.py", "TOOLS/memory_cli.py", "TOOLS/workflow_cli.py",
     "TOOLS/quality_cli.py", "EXAMPLES/workflow.example.json",
+    "HOSTED_ADAPTER/__init__.py", "HOSTED_ADAPTER/server.py", "HOSTED_ADAPTER/openapi.json",
 ]
 REQUIRED_MODULES = [
     "TOOLS.research_cli", "TOOLS.reasoning_engine", "TOOLS.engineering_cli",
     "TOOLS.memory_cli", "TOOLS.workflow_engine", "TOOLS.quality_engine",
+    "HOSTED_ADAPTER.server",
 ]
 
 
@@ -58,6 +60,18 @@ def run_doctor(repository_root: str | Path, workspace: str | Path) -> dict[str, 
         add("module-imports", "FAIL", "; ".join(import_errors))
     else:
         add("module-imports", "PASS", f"{len(REQUIRED_MODULES)} engine modules imported")
+
+    try:
+        contract = json.loads((root / "HOSTED_ADAPTER/openapi.json").read_text(encoding="utf-8"))
+        paths = contract.get("paths", {}) if isinstance(contract, dict) else {}
+        required_paths = {"/health", "/v1/workflows/validate", "/v1/workflows/run"}
+        missing_paths = sorted(required_paths - set(paths))
+        if contract.get("openapi") != "3.1.0" or missing_paths:
+            add("hosted-api-contract", "FAIL", "Invalid OpenAPI contract; missing paths: " + ", ".join(missing_paths))
+        else:
+            add("hosted-api-contract", "PASS", "OpenAPI 3.1 contract contains all required adapter routes")
+    except Exception as exc:
+        add("hosted-api-contract", "FAIL", f"{type(exc).__name__}: {exc}")
 
     try:
         from TOOLS.workflow_engine import validate_manifest

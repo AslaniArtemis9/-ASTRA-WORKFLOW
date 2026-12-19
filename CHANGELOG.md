@@ -1,3 +1,11 @@
+## 1.1.0 — Hosted execution adapter (development branch)
+- Add bearer-authenticated HTTP endpoints for health, workflow validation, and allow-listed workflow execution.
+- Bind to localhost by default; require an explicit acknowledgement for non-loopback binding and document TLS reverse-proxy requirements.
+- Add request, step, upload, and artifact limits; isolate uploaded JSON inputs in temporary request directories.
+- Preserve a private persistent workspace and serialize runs to avoid concurrent access conflicts.
+- Add an OpenAPI 3.1 contract, Persian setup/security guide, and HTTP integration tests.
+- Source implementation is present in this branch; CI and deployment validation are pending.
+
 # Changelog
 
 ## 1.0.0 — Operational local workflow release
