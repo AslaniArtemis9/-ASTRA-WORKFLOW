@@ -1,7 +1,7 @@
 # ASTRA Workflow Orchestrator — نسخهٔ ۰.۷
 
 ## هدف
-هماهنگ‌سازی عملیات مشخص موتورهای پژوهش، استدلال، مهندسی و حافظه در یک گردش‌کار JSON قابل اعتبارسنجی و تکرار.
+هماهنگ‌سازی عملیات مشخص موتورهای پژوهش، استدلال، مهندسی و حافظه در یک گردش‌کار JSON قابل اعتبارسنجی و تکرار، سپس اجرای دروازهٔ کیفیت روی گزارش اجرا.
 
 ## اصول طراحی
 - فقط عملیات صریح و allow-list شده اجرا می‌شوند.
@@ -11,6 +11,8 @@
 - هر مرحله وضعیت، زمان شروع/پایان، مدت، خروجی یا خطای خود را ثبت می‌کند.
 - با تنظیم پیش‌فرض `stop_on_error=true`، شکست یک مرحله مراحل بعدی را متوقف و skipped می‌کند.
 - هر شکست باعث می‌شود وضعیت کل گردش‌کار failed باشد؛ موفقیت جزئی به‌عنوان موفقیت کامل گزارش نمی‌شود.
+- پس از اجرا، Quality Gate به‌طور خودکار وضعیت مراحل، شمارش‌ها، پوشش موتورهای الزامی و پرچم بازبینی انسانی را ممیزی می‌کند.
+- اگر Quality Gate به وضعیت FAIL برسد، وضعیت نهایی گردش‌کار نیز failed خواهد بود؛ WARN در گزارش باقی می‌ماند اما اجرای موفق را به‌تنهایی نقض نمی‌کند.
 
 ## موتورهای مجاز
 - research: init, add-source, add-claim, validate, report
@@ -26,6 +28,20 @@ python TOOLS/workflow_cli.py run --manifest EXAMPLES/workflow.example.json --rep
 ```
 
 خروجی‌های گزارشی در workspace تعیین‌شده در manifest ساخته می‌شوند. مسیر input نسبت به محل manifest و مسیر output نسبت به workspace است.
+
+## دروازهٔ کنترل کیفیت
+
+در manifest می‌توان موتورهای الزامی را مشخص کرد:
+```json
+{
+  "required_engines": ["research", "reasoning", "engineering", "memory"]
+}
+```
+
+گزارش گردش‌کار شامل بخش `quality` با وضعیت PASS، WARN یا FAIL است. ممیزی مستقل:
+```bash
+python TOOLS/quality_cli.py --input workflow-run.json --output quality-report.md --json-output quality-result.json --require-engine research --require-engine reasoning --require-engine engineering --require-engine memory
+```
 
 ## نکته‌های عملیاتی
 - این هماهنگ‌ساز، موتورهای Python محلی را اجرا می‌کند؛ صرف افزودن فایل‌ها به ChatGPT Project اجرای خودکار ایجاد نمی‌کند.

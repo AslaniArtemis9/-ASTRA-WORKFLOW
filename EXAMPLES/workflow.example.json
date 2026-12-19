@@ -90,5 +90,11 @@
       "operation": "report",
       "output": "reports/memory-report.md"
     }
+  ],
+  "required_engines": [
+    "research",
+    "reasoning",
+    "engineering",
+    "memory"
   ]
 }

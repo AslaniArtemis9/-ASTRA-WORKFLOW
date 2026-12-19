@@ -13,11 +13,13 @@ from typing import Any
 try:
     from TOOLS import engineering_cli as engineering
     from TOOLS import memory_cli as memory
+    from TOOLS import quality_engine as quality
     from TOOLS import reasoning_engine as reasoning
     from TOOLS import research_cli as research
 except ModuleNotFoundError:
     import engineering_cli as engineering
     import memory_cli as memory
+    import quality_engine as quality
     import reasoning_engine as reasoning
     import research_cli as research
 
@@ -126,6 +128,13 @@ def validate_manifest(data: Any) -> list[str]:
                 errors.append(f"{prefix}.{path_key} must be relative and cannot contain '..'")
     if not isinstance(data.get("stop_on_error", True), bool):
         errors.append("stop_on_error must be boolean")
+    required_engines = data.get("required_engines", [])
+    if not isinstance(required_engines, list) or not all(isinstance(item, str) for item in required_engines):
+        errors.append("required_engines must be a list of strings")
+    elif len(required_engines) != len(set(required_engines)):
+        errors.append("required_engines must not contain duplicates")
+    elif set(required_engines) - set(OPERATIONS):
+        errors.append("required_engines contains an unknown engine")
     return errors
 
 
@@ -320,7 +329,7 @@ def run_workflow(manifest: dict[str, Any], base: Path) -> dict[str, Any]:
     success_count = sum(x["status"] == "success" for x in results)
     failure_count = sum(x["status"] == "failed" for x in results)
     skipped_count = sum(x["status"] == "skipped" for x in results)
-    return {
+    report = {
         "workflow_id": manifest["workflow_id"],
         "title": manifest["title"],
         "status": "failed" if failure_count else "success",
@@ -330,6 +339,11 @@ def run_workflow(manifest: dict[str, Any], base: Path) -> dict[str, Any]:
         "steps": results,
         "safety_note": "Only allow-listed ASTRA engine operations are callable; no arbitrary shell commands are executed.",
     }
+    quality_result = quality.audit_execution(report, manifest.get("required_engines", []))
+    report["quality"] = quality_result
+    if quality_result["status"] == "FAIL":
+        report["status"] = "failed"
+    return report
 
 
 def main(argv: list[str] | None = None) -> int:
