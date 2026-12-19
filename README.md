@@ -116,6 +116,10 @@ python TOOLS/memory_cli.py --workspace ./restored-memory validate
 
 Replacing an existing database requires the explicit `--overwrite` option. Store backups outside this public repository.
 
+## Hosted Execution Adapter (v1.1)
+
+The optional single-tenant API adapter is documented in [HOSTED_ADAPTER/README_FA.md](HOSTED_ADAPTER/README_FA.md). It supports health checks, manifest validation, and authenticated execution of allow-listed workflows. It binds to localhost by default, uses a bearer token from the environment, limits request sizes and uploaded JSON inputs, and preserves one private workspace. Deploy behind a TLS reverse proxy before remote use. The [OpenAPI contract](HOSTED_ADAPTER/openapi.json) is a starting point for a later tool integration; it is not itself a live ChatGPT connection.
+
 ## Documentation
 
 - [Persian getting-started guide](GETTING_STARTED_FA.md)
@@ -137,7 +141,7 @@ Replacing an existing database requires the explicit `--overwrite` option. Store
 
 ## Important integration boundary
 
-ASTRA is a local Python workflow framework, not a hosted autonomous agent. Adding files to a ChatGPT Project provides context and instructions; it does not execute this repository's Python code or change model weights. Automatic execution from ChatGPT would require a separately hosted HTTPS service and a supported tool/API integration, which are not included here. Central Memory is an explicit local SQLite database and does not automatically ingest ChatGPT conversations.
+ASTRA is a modular Python workflow framework, not an autonomous agent and it does not change model weights. Adding files to a ChatGPT Project provides context and instructions; it does not execute this repository's Python code. Version 1.1 adds an optional authenticated HTTP adapter for allow-listed workflow execution. The adapter source is included, but this repository does not provide a deployed public endpoint or an automatic ChatGPT connection. Central Memory remains an explicit SQLite store and does not automatically ingest ChatGPT conversations.
 
 ## Important interpretation limits
 
