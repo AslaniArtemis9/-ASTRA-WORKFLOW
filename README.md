@@ -26,13 +26,29 @@ ASTRA does not alter an AI model's weights, hidden capabilities, or system permi
 | Central Memory Engine (v0.8) | Store projects, typed knowledge records, and tasks in SQLite; enforce primary/foreign keys and schema constraints; search records and validate database integrity. |
 | Quality Gate (v0.9) | Audit workflow execution summaries, step states, required-engine coverage, duplicate IDs, timestamps, and human-review flags; produce PASS/WARN/FAIL reports. |
 | Release utilities (v1.0) | Back up and restore SQLite memory with validation and explicit overwrite protection; diagnose Python runtime, required files, imports, workflow manifest, and initialized stores. |
-| Hosted/MCP Adapter (v1.2.1) | Expose a bearer-authenticated REST API and stateless MCP Streamable HTTP endpoint with server discovery, identity metadata, health, validation, and allow-listed workflow execution tools. |
+| Hosted/MCP Adapter (v1.2.1, optional) | Expose a bearer-authenticated REST API and stateless MCP Streamable HTTP endpoint with server discovery, identity metadata, health, validation, and allow-listed workflow execution tools. |
 
 All Python tools use the standard library only. No third-party package is required.
 
-## Hosted execution and MCP bridge (v1.2)
+## Using ASTRA with an AI assistant
 
-The optional service in [HOSTED_ADAPTER/README_FA.md](HOSTED_ADAPTER/README_FA.md) exposes the local workflow engines through a restricted REST API and an MCP Streamable HTTP endpoint at `/mcp`. It binds to localhost by default and requires bearer authentication. Remote deployment requires HTTPS, secret management, network controls, and an eligible MCP client/account. The source code does not deploy itself or connect ChatGPT automatically.
+The primary assistant workflow uses a ChatGPT Project (or an equivalent workspace) containing ASTRA's reference files. The files define operating instructions, architecture, actual capabilities and limitations, and a session handoff format.
+
+This is a **reference-and-instructions workflow**, not a live software integration:
+
+1. Add the current ASTRA reference documents to the Project's files.
+2. Set the Project instructions to use those documents as the authoritative ASTRA operating references.
+3. Start work by asking the assistant to initialize from the reference pack and identify the current project state.
+4. For substantial work, follow the documented cycle: ANALYZE → PLAN → RESEARCH → EXECUTE → TEST → QUALITY REVIEW → DOCUMENT.
+5. At the end of a substantial session, create a handoff record and update the Project files when the authoritative documents have changed.
+
+Uploading files supplies context and instructions only. It does not run ASTRA's Python engines, access its local SQLite database, or automatically synchronize conversations. The assistant must not claim that local ASTRA code or memory was executed unless a separate, evidenced execution actually occurred.
+
+## Optional hosted execution and MCP adapter
+
+The optional service in [HOSTED_ADAPTER/README_FA.md](HOSTED_ADAPTER/README_FA.md) exposes the workflow engines through a restricted REST API and an MCP Streamable HTTP endpoint at `/mcp`. It binds to localhost by default and requires bearer authentication. Remote deployment requires HTTPS, secret management, and network controls.
+
+This adapter is an optional engineering interface. It is **not required** for the Project-file workflow described above, and no ChatGPT connection or public deployment is implied by the presence of its source code.
 
 ## Quick start
 
@@ -123,7 +139,7 @@ Replacing an existing database requires the explicit `--overwrite` option. Store
 
 ## Hosted Execution Adapter (v1.1)
 
-The optional single-tenant API adapter is documented in [HOSTED_ADAPTER/README_FA.md](HOSTED_ADAPTER/README_FA.md). It supports health checks, manifest validation, and authenticated execution of allow-listed workflows. It binds to localhost by default, uses a bearer token from the environment, limits request sizes and uploaded JSON inputs, and preserves one private workspace. Deploy behind a TLS reverse proxy before remote use. The [OpenAPI contract](HOSTED_ADAPTER/openapi.json) is a starting point for a later tool integration; it is not itself a live ChatGPT connection.
+The optional single-tenant API adapter is documented in [HOSTED_ADAPTER/README_FA.md](HOSTED_ADAPTER/README_FA.md). It supports health checks, manifest validation, and authenticated execution of allow-listed workflows. It binds to localhost by default, uses a bearer token from the environment, limits request sizes and uploaded JSON inputs, and preserves one private workspace. Deploy behind a TLS reverse proxy before remote use. The [OpenAPI contract](HOSTED_ADAPTER/openapi.json) describes the optional API; it is not a live connection.
 
 ## Documentation
 
@@ -146,11 +162,11 @@ The optional single-tenant API adapter is documented in [HOSTED_ADAPTER/README_F
 
 ## Important integration boundary
 
-ASTRA is a modular Python workflow framework, not an autonomous agent and it does not change model weights. Adding files to a ChatGPT Project provides context and instructions; it does not execute this repository's Python code. Version 1.1 adds an optional authenticated HTTP adapter for allow-listed workflow execution. The adapter source is included, but this repository does not provide a deployed public endpoint or an automatic ChatGPT connection. Central Memory remains an explicit SQLite store and does not automatically ingest ChatGPT conversations.
+ASTRA is a modular Python workflow framework, not an autonomous agent and it does not change model weights. Project-file use gives an AI assistant context and instructions; it does not execute this repository's Python code. The local engines and SQLite memory run only in an environment where the repository is actually executed. They do not automatically read or store assistant conversations. The hosted HTTP/MCP adapter is optional and separate; the Project-file workflow does not depend on it.
 
 ## Important interpretation limits
 
-ASTRA is decision support, not an autonomous authority. Research metadata scores are not credibility scores. Reasoning scores are not probabilities, objective truth values, or forecasts. The weighted-sum method is compensatory; it does not automatically enforce hard constraints. The Engineering Engine validates supplied records and references; it does not independently verify code quality, deployment, or issue resolution. The Workflow Orchestrator runs only its explicit allow-list and coordinates local Python modules; it is not a hosted service and does not connect ChatGPT automatically. The Quality Gate audits process metadata and execution structure only; it does not certify scientific validity, code correctness, or real-world suitability. Central Memory is an explicit local SQLite database, not the ChatGPT account memory system; it does not automatically read conversations. Inputs, assumptions, safety implications, and real-world consequences require independent human review.
+ASTRA is decision support, not an autonomous authority. Research metadata scores are not credibility scores. Reasoning scores are not probabilities, objective truth values, or forecasts. The weighted-sum method is compensatory; it does not automatically enforce hard constraints. The Engineering Engine validates supplied records and references; it does not independently verify code quality, deployment, or issue resolution. The Workflow Orchestrator runs only its explicit allow-list and coordinates local Python modules; it is not a hosted service. The Quality Gate audits process metadata and execution structure only; it does not certify scientific validity, code correctness, or real-world suitability. Central Memory is an explicit local SQLite database, not the ChatGPT account memory system; it does not automatically read conversations. Inputs, assumptions, safety implications, and real-world consequences require independent human review.
 
 ## Privacy and security
 
