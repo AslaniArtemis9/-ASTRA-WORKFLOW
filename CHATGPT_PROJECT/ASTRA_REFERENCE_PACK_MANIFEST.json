@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0",
+  "reference_pack_version": "1.1",
+  "software_version": "1.2.1",
+  "architecture": "hybrid",
+  "scope": "all_knowledge_domains",
+  "memory_model": "central_sqlite_separate_from_project_context",
+  "primary_workflow": "chatgpt_project_reference_files",
+  "last_reviewed": "2026-12-20",
+  "canonical_files": [
+    {
+      "path": "ASTRA_PROJECT_INSTRUCTIONS_FA.md",
+      "role": "project_instructions",
+      "required": true,
+      "authority": 1
+    },
+    {
+      "path": "CHATGPT_PROJECT/ASTRA_PROJECT_HANDBOOK_FA.md",
+      "role": "operating_handbook",
+      "required": true,
+      "authority": 2
+    },
+    {
+      "path": "CHATGPT_PROJECT/ASTRA_CAPABILITY_REGISTER_FA.md",
+      "role": "capability_and_boundary_register",
+      "required": true,
+      "authority": 3
+    },
+    {
+      "path": "CHATGPT_PROJECT/ASTRA_SESSION_HANDOFF_TEMPLATE_FA.md",
+      "role": "session_handoff_template",
+      "required": true,
+      "authority": 4
+    }
+  ],
+  "consistency_rules": [
+    "The manifest is the canonical inventory of the four required Project reference files.",
+    "Project instructions define operating rules; the handbook defines process and architecture; the capability register defines actual capability status; the handoff template defines session continuity records.",
+    "A file upload provides context and instructions only; it does not execute Python code or access local SQLite memory.",
+    "No runtime, deployment, connection, or test status may be inferred from file presence.",
+    "When any canonical file changes, update its pack version or review metadata as appropriate and review all dependent references.",
+    "Unknown or unavailable file revisions must be reported as unverified rather than assumed current."
+  ]
+}
