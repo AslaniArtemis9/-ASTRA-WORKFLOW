@@ -1,25 +1,26 @@
-## 1.2.1 — MCP discovery and metadata compliance
+## 1.2.1 — MCP discovery and metadata compliance (merged)
 - Implement the required `server/discover` RPC for the 2026-07-28 stateless protocol.
 - Advertise supported protocol versions and the tools capability; include cache hints and server identity metadata.
 - Stamp server identity metadata on tool, ping, discovery, and error responses.
 - Add regression tests for discovery metadata and update the API contract and Doctor documentation.
 - Reject client notifications unsupported by the current Streamable HTTP core protocol.
+- Merged into `main`; post-merge CI succeeded. The PR validation reported 79 tests passing on Python 3.11 and 3.12.
 
-## 1.2.0 — MCP Streamable HTTP bridge (development branch)
+## 1.2.0 — MCP Streamable HTTP bridge (merged)
 - Add a stateless `/mcp` endpoint using MCP protocol version `2026-07-28` alongside the existing REST API.
 - Expose three tools: service health, workflow validation, and allow-listed workflow execution.
 - Require bearer authentication, validate MCP protocol and method/name headers against the JSON-RPC body, and reject untrusted browser origins.
 - Mark workflow execution as a modifying/destructive tool; expose read-only hints for health and validation.
 - Extend host adapter tests and Doctor/CI coverage for the MCP contract.
-- This branch does not deploy an HTTPS endpoint or establish a ChatGPT account connection.
+- Merged into `main`; deployment and destination-client verification remain external operational tasks.
 
-## 1.1.0 — Hosted execution adapter (development branch)
+## 1.1.0 — Hosted execution adapter (merged)
 - Add bearer-authenticated HTTP endpoints for health, workflow validation, and allow-listed workflow execution.
 - Bind to localhost by default; require an explicit acknowledgement for non-loopback binding and document TLS reverse-proxy requirements.
 - Add request, step, upload, and artifact limits; isolate uploaded JSON inputs in temporary request directories.
 - Preserve a private persistent workspace and serialize runs to avoid concurrent access conflicts.
-- Add an OpenAPI 3.1 contract, Persian setup/security guide, and HTTP integration tests.
-- Source implementation is present in this branch; CI and deployment validation are pending.
+- Add an OpenAPI 3.1 contract, Persian setup/security documentation, and HTTP integration tests.
+- Merged into `main`; source code does not deploy itself or connect ChatGPT automatically.
 
 # Changelog
 
