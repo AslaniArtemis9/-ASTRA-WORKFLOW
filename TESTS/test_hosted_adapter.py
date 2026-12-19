@@ -131,6 +131,27 @@ class HostedAdapterTests(unittest.TestCase):
             raw = exc.read().decode("utf-8")
             return exc.code, json.loads(raw) if raw else {}
 
+    def test_mcp_server_discover_advertises_supported_version_and_capabilities(self):
+        status, body = self.mcp_request("server/discover")
+        self.assertEqual(status, 200)
+        result = body["result"]
+        self.assertEqual(result["resultType"], "complete")
+        self.assertEqual(result["supportedVersions"], ["2026-07-28"])
+        self.assertEqual(result["capabilities"], {"tools": {"listChanged": False}})
+        self.assertEqual(
+            result["_meta"]["io.modelcontextprotocol/serverInfo"],
+            {"name": "ASTRA Hosted Adapter", "version": "1.2.1"},
+        )
+        self.assertIn("astra_validate_workflow", result["instructions"])
+
+    def test_mcp_tool_results_include_server_identity_metadata(self):
+        status, body = self.mcp_request("tools/list")
+        self.assertEqual(status, 200)
+        self.assertEqual(
+            body["result"]["_meta"]["io.modelcontextprotocol/serverInfo"],
+            {"name": "ASTRA Hosted Adapter", "version": "1.2.1"},
+        )
+
     def test_mcp_tools_list_exposes_only_three_documented_tools(self):
         status, body = self.mcp_request("tools/list")
         self.assertEqual(status, 200)
@@ -151,7 +172,7 @@ class HostedAdapterTests(unittest.TestCase):
         self.assertFalse(result["isError"])
         self.assertEqual(result["structuredContent"]["status"], "ok")
         self.assertEqual(result["structuredContent"]["mcp_protocol"], "2026-07-28")
-        self.assertEqual(result["structuredContent"]["version"], "1.2.0")
+        self.assertEqual(result["structuredContent"]["version"], "1.2.1")
 
     def test_mcp_validate_tool_reports_valid_manifest(self):
         status, body = self.mcp_request(
