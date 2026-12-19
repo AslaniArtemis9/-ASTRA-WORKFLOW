@@ -57,7 +57,7 @@ def _plain_relative_path(value: Any) -> bool:
     path = PurePosixPath(value)
     if path.is_absolute() or not path.parts or any(part in {"..", "."} for part in path.parts):
         return False
-    if REQUEST_DIRECTORY in path.parts:
+    if REQUEST_DIRECTORY in path.parts or any(part.startswith(".") for part in path.parts):
         return False
     return True
 
