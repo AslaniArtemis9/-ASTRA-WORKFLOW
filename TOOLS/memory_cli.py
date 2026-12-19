@@ -103,7 +103,7 @@ def add_project(workspace: str | Path, project: dict[str, Any]) -> None:
         if not isinstance(project.get(key), str) or not project[key].strip():
             raise ValueError(f"{key} is required")
     status = project.get("status", "active")
-    if status not in PROJECT_STATUSES:
+    if not isinstance(status, str) or status not in PROJECT_STATUSES:
         raise ValueError("invalid project status")
     timestamp = utc_now()
     with closing(_connect(database_path(workspace))) as connection:
@@ -121,9 +121,9 @@ def add_record(workspace: str | Path, record: dict[str, Any]) -> None:
             raise ValueError(f"{key} is required")
     record_type = record.get("record_type", "note")
     confidence = record.get("confidence", "unknown")
-    if record_type not in RECORD_TYPES:
+    if not isinstance(record_type, str) or record_type not in RECORD_TYPES:
         raise ValueError("invalid record_type")
-    if confidence not in CONFIDENCE_LEVELS:
+    if not isinstance(confidence, str) or confidence not in CONFIDENCE_LEVELS:
         raise ValueError("invalid confidence")
     tags = record.get("tags", [])
     if not isinstance(tags, list) or not all(isinstance(item, str) for item in tags):
@@ -131,6 +131,9 @@ def add_record(workspace: str | Path, record: dict[str, Any]) -> None:
     project_id = record.get("project_id")
     if project_id is not None and (not isinstance(project_id, str) or not project_id.strip()):
         raise ValueError("project_id must be a non-empty string or null")
+    source_ref = record.get("source_ref", "")
+    if not isinstance(source_ref, str):
+        raise ValueError("source_ref must be a string")
     timestamp = utc_now()
     with closing(_connect(database_path(workspace))) as connection:
         with connection:
@@ -139,7 +142,7 @@ def add_record(workspace: str | Path, record: dict[str, Any]) -> None:
                 (record_id,project_id,record_type,title,content,source_ref,confidence,tags_json,created_at,updated_at)
                 VALUES(?,?,?,?,?,?,?,?,?,?)""",
                 (record["record_id"], project_id, record_type, record["title"].strip(), record["content"].strip(),
-                 str(record.get("source_ref", "")), confidence, json.dumps(tags, ensure_ascii=False), timestamp, timestamp),
+                 source_ref, confidence, json.dumps(tags, ensure_ascii=False), timestamp, timestamp),
             )
 
 
@@ -149,9 +152,9 @@ def add_task(workspace: str | Path, task: dict[str, Any]) -> None:
         raise ValueError("title is required")
     status = task.get("status", "planned")
     priority = task.get("priority", "medium")
-    if status not in TASK_STATUSES:
+    if not isinstance(status, str) or status not in TASK_STATUSES:
         raise ValueError("invalid task status")
-    if priority not in TASK_PRIORITIES:
+    if not isinstance(priority, str) or priority not in TASK_PRIORITIES:
         raise ValueError("invalid task priority")
     project_id = task.get("project_id")
     if project_id is not None and (not isinstance(project_id, str) or not project_id.strip()):
