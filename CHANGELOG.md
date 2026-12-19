@@ -1,3 +1,10 @@
+## 1.3.0 — Project reference pack governance
+- Add a versioned manifest for the required ChatGPT Project reference files and their canonical order.
+- Add a standard-library validator for required-file presence, safe paths, roles, authority order, and update-policy invariants.
+- Add regression tests and run manifest validation in the Python 3.11/3.12 CI matrix.
+- Clarify that Project file uploads provide context and instructions only; Python and SQLite execution remain separate.
+- Treat the hosted HTTP/MCP adapter as optional and not required for the Project-file workflow.
+
 ## 1.2.1 — MCP discovery and metadata compliance (merged)
 - Implement the required `server/discover` RPC for the 2026-07-28 stateless protocol.
 - Advertise supported protocol versions and the tools capability; include cache hints and server identity metadata.
@@ -15,8 +22,8 @@
 - Merged into `main`; deployment and destination-client verification remain external operational tasks.
 
 ## 1.1.0 — Hosted execution adapter (merged)
-- Add bearer-authenticated HTTP endpoints for health, workflow validation, and allow-listed workflow execution.
-- Bind to localhost by default; require an explicit acknowledgement for non-loopback binding and document TLS reverse-proxy requirements.
+- Add bearer-authenticated HTTP endpoints for health, workflow validation, and allow-listed execution.
+- Bind to localhost by default; require explicit acknowledgement for non-loopback binding and document TLS reverse-proxy requirements.
 - Add request, step, upload, and artifact limits; isolate uploaded JSON inputs in temporary request directories.
 - Preserve a private persistent workspace and serialize runs to avoid concurrent access conflicts.
 - Add an OpenAPI 3.1 contract, Persian setup/security documentation, and HTTP integration tests.
