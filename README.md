@@ -13,7 +13,7 @@ ASTRA does not alter an AI model's weights, hidden capabilities, or system permi
 - **ENGINEERING** — project, issue, and change registers with workspace validation.
 - **CENTRAL MEMORY** — persistent local SQLite store for projects, decisions, notes, assumptions, research records, and tasks.
 - **ORCHESTRATION** — allow-listed coordination of Research, Reasoning, Engineering, and Memory operations from JSON workflows.
-- **QUALITY** — validation, claim audits, uncertainty checks, and independent review.
+- **QUALITY** — deterministic execution audits, required-engine coverage, integrity checks, and human-review enforcement.
 - **CENTRAL MEMORY** — project registry, decisions, tasks, and research records.
 
 ## Implemented modules
@@ -25,6 +25,7 @@ ASTRA does not alter an AI model's weights, hidden capabilities, or system permi
 | Engineering Engine (v0.6) | Register projects, issues, and changes; validate record structure, unique identifiers, and project references; generate Markdown engineering reports. |
 | Workflow Orchestrator (v0.7) | Run ordered, allow-listed operations across Research, Reasoning, Engineering, and Memory; validate manifests and paths; record per-step status, duration, failures, and output artifacts. |
 | Central Memory Engine (v0.8) | Store projects, typed knowledge records, and tasks in SQLite; enforce primary/foreign keys and schema constraints; search records and validate database integrity. |
+| Quality Gate (v0.9) | Audit workflow execution summaries, step states, required-engine coverage, duplicate IDs, timestamps, and human-review flags; produce PASS/WARN/FAIL reports. |
 
 All Python tools use the standard library only. No third-party package is required.
 
@@ -80,6 +81,16 @@ python TOOLS/memory_cli.py --workspace ./astra_workspace/memory report --output 
 
 The example project and record IDs are fixed. Use a fresh workspace or remove its database before repeating the example.
 
+### Quality Gate
+
+The workflow report contains an automatic quality audit. You can also run the gate independently:
+
+```bash
+python TOOLS/quality_cli.py --input EXAMPLES/workflow-run.json --output quality-report.md --json-output quality-result.json --require-engine research --require-engine reasoning --require-engine engineering --require-engine memory
+```
+
+Exit codes: 0 = PASS/WARN, 1 = FAIL, 2 = input/runtime error. PASS indicates that configured process checks passed; it does not prove that the underlying research or decisions are correct.
+
 ### Workflow Orchestrator
 
 Validate and run the sample multi-engine workflow:
@@ -102,13 +113,14 @@ The manifest uses only registered engine operations; it cannot execute arbitrary
 - [Engineering Engine protocol](ENGINE/ENGINEERING/ENGINEERING_PROTOCOL_FA.md)
 - [Workflow Orchestrator protocol](ENGINE/WORKFLOW/WORKFLOW_ORCHESTRATOR_FA.md)
 - [Central Memory protocol](ENGINE/MEMORY/CENTRAL_MEMORY_PROTOCOL_FA.md)
+- [Quality Gate protocol](ENGINE/QUALITY/QUALITY_GATE_PROTOCOL_FA.md)
 - [Decision record template](MEMORY/DECISIONS/DECISION_RECORD_TEMPLATE.md)
 - [Roadmap](NEXT_STEPS.md)
 - [Security policy](SECURITY.md)
 
 ## Important interpretation limits
 
-ASTRA is decision support, not an autonomous authority. Research metadata scores are not credibility scores. Reasoning scores are not probabilities, objective truth values, or forecasts. The weighted-sum method is compensatory; it does not automatically enforce hard constraints. The Engineering Engine validates supplied records and references; it does not independently verify code quality, deployment, or issue resolution. The Workflow Orchestrator runs only its explicit allow-list and coordinates local Python modules; it is not a hosted service and does not connect ChatGPT automatically. Central Memory is an explicit local SQLite database, not the ChatGPT account memory system; it does not automatically read conversations. Inputs, assumptions, safety implications, and real-world consequences require independent human review.
+ASTRA is decision support, not an autonomous authority. Research metadata scores are not credibility scores. Reasoning scores are not probabilities, objective truth values, or forecasts. The weighted-sum method is compensatory; it does not automatically enforce hard constraints. The Engineering Engine validates supplied records and references; it does not independently verify code quality, deployment, or issue resolution. The Workflow Orchestrator runs only its explicit allow-list and coordinates local Python modules; it is not a hosted service and does not connect ChatGPT automatically. The Quality Gate audits process metadata and execution structure only; it does not certify scientific validity, code correctness, or real-world suitability. Central Memory is an explicit local SQLite database, not the ChatGPT account memory system; it does not automatically read conversations. Inputs, assumptions, safety implications, and real-world consequences require independent human review.
 
 ## Privacy and security
 
