@@ -1,4 +1,4 @@
-## 1.3.0 — Project reference pack governance (documentation milestone)
+## Project Reference Pack 1.1 — governance documentation milestone
 - Add a versioned reference-pack manifest and governance protocol for Project-file use.
 - Define required files, authority order, release checks, and explicit user-controlled Project updates.
 - Extend handbook, capability register, session handoff, and Project setup guide.
