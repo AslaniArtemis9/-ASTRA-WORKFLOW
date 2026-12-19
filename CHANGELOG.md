@@ -1,3 +1,10 @@
+## 1.3.0 — Project reference pack governance (documentation milestone)
+- Add a versioned reference-pack manifest and governance protocol for Project-file use.
+- Define required files, authority order, release checks, and explicit user-controlled Project updates.
+- Extend handbook, capability register, session handoff, and Project setup guide.
+- This is a documentation milestone only: no automatic synchronization, checksum verification, or runtime validator is claimed.
+- Software runtime version remains 1.2.1.
+
 ## 1.2.1 — MCP discovery and metadata compliance (merged)
 - Implement the required `server/discover` RPC for the 2026-07-28 stateless protocol.
 - Advertise supported protocol versions and the tools capability; include cache hints and server identity metadata.
