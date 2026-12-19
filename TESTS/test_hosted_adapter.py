@@ -70,6 +70,20 @@ class HostedAdapterTests(unittest.TestCase):
         self.assertTrue(body["valid"])
         self.assertEqual(body["step_count"], 3)
 
+    def test_short_api_token_is_rejected(self):
+        with self.assertRaises(ValueError):
+            AdapterConfig("too-short", self.workspace)
+
+    def test_empty_input_path_is_rejected(self):
+        manifest = self.sample_manifest()
+        manifest["steps"][1]["input"] = "."
+        status, body = self.request(
+            "/v1/workflows/run",
+            {"manifest": manifest, "files": {".": {"project_id": "X"}}},
+        )
+        self.assertEqual(status, 400)
+        self.assertEqual(body["error"], "invalid workflow manifest")
+
     def test_validate_rejects_shell_or_unknown_operations(self):
         manifest = {
             "workflow_id": "BAD", "title": "Unsafe operation",
