@@ -23,4 +23,10 @@ jobs:
       - name: Validate workflow manifest
         run: python TOOLS/workflow_cli.py validate --manifest EXAMPLES/workflow.example.json
       - name: Execute four-engine integration example
-        run: python TOOLS/workflow_cli.py run --manifest EXAMPLES/workflow.example.json --report workflow-integration-report.json
+        run: python TOOLS/workflow_cli.py run --manifest EXAMPLES/workflow.example.json --report workflow-run.json
+      - name: Audit workflow execution quality
+        run: >-
+          python TOOLS/quality_cli.py --input EXAMPLES/workflow-run.json
+          --output EXAMPLES/quality-report.md --json-output EXAMPLES/quality-result.json
+          --require-engine research --require-engine reasoning
+          --require-engine engineering --require-engine memory
