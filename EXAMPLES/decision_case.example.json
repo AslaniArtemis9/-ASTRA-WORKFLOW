@@ -1,0 +1,27 @@
+{
+  "case_id": "EXAMPLE-001",
+  "title": "نمونهٔ مقایسهٔ گزینه‌ها",
+  "decision_question": "کدام گزینه با معیارهای تعریف‌شده سازگاری بیشتری دارد؟",
+  "objective": "انتخاب گزینه‌ای با توازن مناسب میان کیفیت، هزینه و ریسک.",
+  "constraints": [
+    "محدودیت بودجه باید رعایت شود.",
+    "راهکار باید امکان خروج داده را فراهم کند."
+  ],
+  "criteria": [
+    {"id": "quality", "name": "کیفیت", "weight": 5, "direction": "maximize"},
+    {"id": "cost", "name": "صرفهٔ اقتصادی", "weight": 3, "direction": "maximize"},
+    {"id": "risk", "name": "ریسک وابستگی", "weight": 2, "direction": "minimize"}
+  ],
+  "alternatives": [
+    {"id": "A", "name": "گزینهٔ الف", "scores": {"quality": 5, "cost": 2, "risk": 4}, "risks": ["هزینهٔ اولیهٔ بیشتر"]},
+    {"id": "B", "name": "گزینهٔ ب", "scores": {"quality": 4, "cost": 4, "risk": 2}, "risks": ["نیازمند ارزیابی پشتیبانی"]},
+    {"id": "C", "name": "گزینهٔ پ", "scores": {"quality": 3, "cost": 5, "risk": 3}, "risks": ["قابلیت‌های محدودتر"]}
+  ],
+  "assumptions": [
+    {"id": "ASM-01", "statement": "هزینه‌های ثبت‌شده هزینهٔ کل مالکیت را پوشش می‌دهند.", "status": "unverified", "impact": "high", "evidence_refs": []}
+  ],
+  "limitations": [
+    "نمره‌ها باید با دادهٔ واقعی و معیارهای روشن جایگزین شوند.",
+    "این نمونه صرفاً آموزشی است و توصیهٔ اجرایی محسوب نمی‌شود."
+  ]
+}
