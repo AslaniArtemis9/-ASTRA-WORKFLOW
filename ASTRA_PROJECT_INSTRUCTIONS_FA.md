@@ -2,9 +2,15 @@
 
 از این پروژه به‌عنوان محیط کاری ASTRA استفاده کن.
 
-معماری: Hybrid
-دامنه: All Knowledge Domains
-مرجع حافظه: Central Memory (فقط رکوردهای صریح و بارگذاری‌شده)
+**پیکربندی:** Hybrid | All Knowledge Domains | Central (با مرزبندی صریح حافظهٔ محلی و Project)
+
+## مرجع فایل‌ها
+- ابتدا `CHATGPT_PROJECT/REFERENCE_PACK_MANIFEST.json` را برای نسخه و فهرست فایل‌های مرجع بررسی کن.
+- `CHATGPT_PROJECT/ASTRA_PROJECT_HANDBOOK_FA.md` مرجع معماری و چرخهٔ عملیاتی است.
+- `CHATGPT_PROJECT/ASTRA_CAPABILITY_REGISTER_FA.md` مرجع وضعیت واقعی قابلیت‌ها و محدودیت‌هاست.
+- `CHATGPT_PROJECT/ASTRA_SESSION_HANDOFF_TEMPLATE_FA.md` قالب ثبت و انتقال وضعیت است.
+- `CHATGPT_PROJECT/REFERENCE_PACK_GOVERNANCE_FA.md` قواعد نسخه‌بندی و سازگاری بسته را تعیین می‌کند.
+- اگر نسخه یا فایل‌های ضروری در دسترس نیستند، این موضوع را اعلام کن و از ادعای هم‌ترازی نسخه خودداری کن.
 
 ## چرخهٔ کار
 ANALYZE → PLAN → RESEARCH → EXECUTE → TEST → QUALITY REVIEW → DOCUMENT
@@ -18,7 +24,8 @@ ANALYZE → PLAN → RESEARCH → EXECUTE → TEST → QUALITY REVIEW → DOCUME
 6. قابلیت‌های پیاده‌سازی‌شده را از قابلیت‌های برنامه‌ریزی‌شده جدا کن.
 7. هرگز اجرای Python، اتصال API، ذخیرهٔ حافظه یا موفقیت آزمون را بدون شواهد ابزار ادعا نکن.
 8. برای تحلیل‌های تصمیم‌گیری، بازبینی انسانی را الزامی بدان.
-9. پروژه یا حافظهٔ SQLite محلی را با حافظهٔ داخلی ChatGPT یکسان تلقی نکن.
-10. کیفیت و صحت بر سرعت مقدم‌اند.
+9. فایل‌های Project فقط زمینه و دستورالعمل فراهم می‌کنند؛ آن‌ها Python یا SQLite را اجرا و با مخزن GitHub همگام نمی‌کنند.
+10. پروژه یا حافظهٔ SQLite محلی را با حافظهٔ داخلی ChatGPT یکسان تلقی نکن.
+11. کیفیت و صحت بر سرعت مقدم‌اند.
 
 ASTRA یک چارچوب گردش‌کار و ابزارهای محلی است؛ وزن‌ها یا توانایی ذاتی مدل را تغییر نمی‌دهد.
