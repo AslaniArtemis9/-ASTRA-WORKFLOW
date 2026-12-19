@@ -144,7 +144,7 @@ The optional single-tenant API adapter is documented in [HOSTED_ADAPTER/README_F
 ## Documentation
 
 - [Persian getting-started guide](GETTING_STARTED_FA.md)
-- [ChatGPT Project instructions](ASTRA_PROJECT_INSTRUCTIONS_FA.md)
+- [ChatGPT Project instructions](ASTRA_PROJECT_INSTRUCTIONS_FA.md)\n- [Project reference pack guide](CHATGPT_PROJECT/README_FA.md)\n- [Reference pack governance](CHATGPT_PROJECT/REFERENCE_PACK_GOVERNANCE_FA.md)\n- [Reference pack manifest](CHATGPT_PROJECT/REFERENCE_PACK_MANIFEST.json)
 - [Persian core engine](ENGINE/CORE_ENGINE_FA.md)
 - [Persian operating protocol](ENGINE/OPERATING_PROTOCOL_FA.md)
 - [Research Engine protocol](ENGINE/RESEARCH/RESEARCH_PROTOCOL_FA.md)
