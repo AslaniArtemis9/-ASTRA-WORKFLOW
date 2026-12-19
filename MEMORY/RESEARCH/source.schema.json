@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ASTRA Research Source",
+  "type": "object",
+  "required": [
+    "source_id",
+    "title",
+    "source_type",
+    "verification_status"
+  ],
+  "properties": {
+    "source_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "authors_or_institution": {
+      "type": "string"
+    },
+    "publication_date": {
+      "type": "string"
+    },
+    "url_or_doi": {
+      "type": "string"
+    },
+    "source_type": {
+      "enum": [
+        "primary",
+        "systematic_review",
+        "review",
+        "textbook",
+        "official_dataset",
+        "other"
+      ]
+    },
+    "claims_supported": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "methods": {
+      "type": "string"
+    },
+    "limitations": {
+      "type": "string"
+    },
+    "conflicts_of_interest": {
+      "type": "string"
+    },
+    "accessed_at": {
+      "type": "string"
+    },
+    "verification_status": {
+      "enum": [
+        "unverified",
+        "metadata_checked",
+        "content_reviewed",
+        "independently_verified"
+      ]
+    }
+  },
+  "additionalProperties": true
+}
