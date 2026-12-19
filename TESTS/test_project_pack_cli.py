@@ -9,6 +9,7 @@ from TOOLS.project_pack_cli import validate_manifest
 class ProjectPackManifestTests(unittest.TestCase):
     def _write_fixture(self, root: Path, *, required_files=None, canonical_order=None):
         (root / "CHATGPT_PROJECT").mkdir(exist_ok=True)
+        (root / "VERSION").write_text("1.3.0\\n", encoding="utf-8")
         (root / "ASTRA_PROJECT_INSTRUCTIONS_FA.md").write_text("# Instructions\n", encoding="utf-8")
         (root / "CHATGPT_PROJECT" / "HANDBOOK.md").write_text("# Handbook\n", encoding="utf-8")
         required = required_files or [
@@ -61,6 +62,13 @@ class ProjectPackManifestTests(unittest.TestCase):
                 canonical_order=["../escape.md"],
             )
             self.assertTrue(any("unsafe" in error.lower() for error in validate_manifest(manifest)))
+
+    def test_version_mismatch_fails(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            manifest = self._write_fixture(root)
+            (root / "VERSION").write_text("1.2.1\\n", encoding="utf-8")
+            self.assertTrue(any("VERSION" in error for error in validate_manifest(manifest)))
 
     def test_duplicate_canonical_order_fails(self):
         with tempfile.TemporaryDirectory() as temp:
