@@ -1,3 +1,10 @@
+## 1.3.0 — Project reference pack governance (in development)
+- Add a machine-readable manifest for the authoritative ChatGPT Project reference files.
+- Add governance rules for pack versioning, precedence, updates, and session handoff.
+- Add a local Project Pack Doctor to validate manifest structure, paths, versions, required files, and UTF-8 readability.
+- Add unit tests and CI validation for the reference pack.
+- Clarify that repository validation does not inspect or synchronize files already uploaded to a ChatGPT Project.
+
 ## 1.2.1 — MCP discovery and metadata compliance (merged)
 - Implement the required `server/discover` RPC for the 2026-07-28 stateless protocol.
 - Advertise supported protocol versions and the tools capability; include cache hints and server identity metadata.
