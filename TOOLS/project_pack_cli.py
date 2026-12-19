@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import sys
 from pathlib import Path
 from typing import Any
 
@@ -38,8 +37,13 @@ def validate_manifest(manifest_path: Path) -> list[str]:
         return errors + ["canonical_order must be an array of paths."]
 
     root = manifest_path.parent.parent
+    version_file = root / "VERSION"
+    if version_file.is_file() and data.get("astra_version") != version_file.read_text(encoding="utf-8").strip():
+        errors.append("astra_version does not match the repository VERSION file.")
+
     seen: set[str] = set()
     required_paths: list[str] = []
+    authority_by_path: dict[str, int] = {}
     for index, item in enumerate(required):
         if not isinstance(item, dict):
             errors.append(f"required_files[{index}] must be an object.")
@@ -74,13 +78,25 @@ def validate_manifest(manifest_path: Path) -> list[str]:
 
         if not isinstance(item.get("role"), str) or not item["role"].strip():
             errors.append(f"Missing role for required file: {normalized}")
-        if not isinstance(item.get("authority"), int):
+        authority = item.get("authority")
+        if not isinstance(authority, int) or isinstance(authority, bool):
             errors.append(f"Missing integer authority for required file: {normalized}")
+        else:
+            authority_by_path[normalized] = authority
+        if not isinstance(item.get("update_when"), str) or not item["update_when"].strip():
+            errors.append(f"Missing update_when guidance for required file: {normalized}")
 
     if len(order) != len(set(order)):
         errors.append("canonical_order contains duplicate paths.")
     if set(order) != set(required_paths):
         errors.append("canonical_order must contain each required file exactly once.")
+    authorities = list(authority_by_path.values())
+    if len(authority_by_path) == len(required_paths):
+        if sorted(authorities) != list(range(1, len(required_paths) + 1)):
+            errors.append("File authority values must be unique consecutive integers starting at 1.")
+        expected_order = [path for path, _ in sorted(authority_by_path.items(), key=lambda pair: pair[1])]
+        if order != expected_order:
+            errors.append("canonical_order must follow ascending authority values.")
 
     policy = data.get("update_policy")
     if not isinstance(policy, dict):
