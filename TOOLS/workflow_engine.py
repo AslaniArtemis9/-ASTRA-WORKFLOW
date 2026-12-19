@@ -12,10 +12,12 @@ from typing import Any
 
 try:
     from TOOLS import engineering_cli as engineering
+    from TOOLS import memory_cli as memory
     from TOOLS import reasoning_engine as reasoning
     from TOOLS import research_cli as research
 except ModuleNotFoundError:
     import engineering_cli as engineering
+    import memory_cli as memory
     import reasoning_engine as reasoning
     import research_cli as research
 
@@ -23,13 +25,16 @@ OPERATIONS = {
     "research": {"init", "add-source", "add-claim", "validate", "report"},
     "reasoning": {"validate", "analyze"},
     "engineering": {"init", "add-project", "add-issue", "add-change", "validate", "report"},
+    "memory": {"init", "add-project", "add-record", "add-task", "search", "validate", "report"},
 }
 REQUIRED_INPUT = {
     ("research", "add-source"), ("research", "add-claim"),
     ("reasoning", "validate"), ("reasoning", "analyze"),
     ("engineering", "add-project"), ("engineering", "add-issue"), ("engineering", "add-change"),
+    ("memory", "add-project"), ("memory", "add-record"), ("memory", "add-task"),
 }
-REQUIRED_OUTPUT = {("research", "report"), ("engineering", "report")}
+REQUIRED_OUTPUT = {("research", "report"), ("engineering", "report"), ("memory", "report")}
+REQUIRED_QUERY = {("memory", "search")}
 
 
 def utc_now() -> str:
@@ -102,6 +107,8 @@ def validate_manifest(data: Any) -> list[str]:
                 errors.append(f"{prefix}: {engine_name}.{operation} requires input")
             if (engine_name, operation) in REQUIRED_OUTPUT and not (isinstance(step.get("output"), str) and step["output"].strip()):
                 errors.append(f"{prefix}: {engine_name}.{operation} requires output")
+            if (engine_name, operation) in REQUIRED_QUERY and not (isinstance(step.get("query"), str) and step["query"].strip()):
+                errors.append(f"{prefix}: {engine_name}.{operation} requires query")
         if engine_name == "reasoning" and operation == "analyze":
             if step.get("output") is not None and not isinstance(step.get("output"), str):
                 errors.append(f"{prefix}.output must be a relative path string")
@@ -109,6 +116,8 @@ def validate_manifest(data: Any) -> list[str]:
                 errors.append(f"{prefix}.json_output must be a relative path string")
             if not step.get("output") and not step.get("json_output"):
                 errors.append(f"{prefix}: reasoning.analyze needs output or json_output")
+        if "query" in step and (not isinstance(step["query"], str) or not step["query"].strip()):
+            errors.append(f"{prefix}.query must be a non-empty string")
         for path_key in ("input", "output", "json_output"):
             path_value = step.get(path_key)
             if path_value is not None and (not isinstance(path_value, str) or not path_value.strip()):
@@ -250,6 +259,33 @@ def _execute_step(step: dict[str, Any], base: Path, workspace_root: Path) -> dic
         if operation == "report":
             target = _safe_relative(workspace_root, step["output"], must_exist=False)
             _write_text(target, engineering.build_report(engine_workspace))
+            return {"report": str(target)}
+
+    if engine_name == "memory":
+        memory_workspace = workspace_root / "memory"
+        if operation == "init":
+            target = memory.init_memory(memory_workspace)
+            return {"database": str(target)}
+        if operation == "add-project":
+            memory.add_project(memory_workspace, _read_object(input_path))
+            return {"record": "project"}
+        if operation == "add-record":
+            memory.add_record(memory_workspace, _read_object(input_path))
+            return {"record": "memory"}
+        if operation == "add-task":
+            memory.add_task(memory_workspace, _read_object(input_path))
+            return {"record": "task"}
+        if operation == "search":
+            hits = memory.search_memory(memory_workspace, step["query"], step.get("limit", 20))
+            return {"query": step["query"], "count": len(hits), "hits": hits}
+        if operation == "validate":
+            errors = memory.validate_memory(memory_workspace)
+            if errors:
+                raise ValueError("; ".join(errors))
+            return {"valid": True}
+        if operation == "report":
+            target = _safe_relative(workspace_root, step["output"], must_exist=False)
+            _write_text(target, memory.build_report(memory_workspace))
             return {"report": str(target)}
     raise ValueError(f"unsupported operation: {engine_name}.{operation}")
 

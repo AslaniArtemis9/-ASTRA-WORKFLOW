@@ -49,6 +49,46 @@
       "engine": "engineering",
       "operation": "report",
       "output": "reports/engineering-report.md"
+    },
+    {
+      "id": "memory-init",
+      "engine": "memory",
+      "operation": "init"
+    },
+    {
+      "id": "memory-add-project",
+      "engine": "memory",
+      "operation": "add-project",
+      "input": "memory_project.example.json"
+    },
+    {
+      "id": "memory-add-record",
+      "engine": "memory",
+      "operation": "add-record",
+      "input": "memory_record.example.json"
+    },
+    {
+      "id": "memory-add-task",
+      "engine": "memory",
+      "operation": "add-task",
+      "input": "memory_task.example.json"
+    },
+    {
+      "id": "memory-search",
+      "engine": "memory",
+      "operation": "search",
+      "query": "traceability"
+    },
+    {
+      "id": "memory-validate",
+      "engine": "memory",
+      "operation": "validate"
+    },
+    {
+      "id": "memory-report",
+      "engine": "memory",
+      "operation": "report",
+      "output": "reports/memory-report.md"
     }
   ]
 }

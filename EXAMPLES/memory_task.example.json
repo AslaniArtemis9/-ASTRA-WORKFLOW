@@ -1,0 +1,9 @@
+{
+  "task_id": "ASTRA-TASK-001",
+  "project_id": "ASTRA-MEM-01",
+  "title": "Review central memory integration",
+  "description": "Validate SQLite storage and workflow orchestration behavior.",
+  "status": "planned",
+  "priority": "high",
+  "due_date": ""
+}
