@@ -1,0 +1,13 @@
+{
+  "record_id": "ASTRA-DEC-001",
+  "project_id": "ASTRA-MEM-01",
+  "record_type": "decision",
+  "title": "Evidence traceability",
+  "content": "Research claims should retain source references, confidence labels, and known limitations.",
+  "source_ref": "ENGINE/RESEARCH/RESEARCH_PROTOCOL_FA.md",
+  "confidence": "high",
+  "tags": [
+    "research",
+    "traceability"
+  ]
+}
