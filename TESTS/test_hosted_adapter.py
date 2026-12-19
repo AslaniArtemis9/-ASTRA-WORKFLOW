@@ -91,6 +91,154 @@ class HostedAdapterTests(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertEqual(body["error"], "invalid workflow manifest")
 
+    def mcp_request(
+        self, method, params=None, *, name=None, token=TOKEN,
+        header_method=None, header_name=None, protocol_version="2026-07-28", origin=None,
+    ):
+        body_params = dict(params or {})
+        body_params["_meta"] = {
+            "io.modelcontextprotocol/protocolVersion": protocol_version,
+            "io.modelcontextprotocol/clientInfo": {"name": "ASTRA-test-client", "version": "1.0"},
+            "io.modelcontextprotocol/clientCapabilities": {},
+        }
+        payload = {"jsonrpc": "2.0", "id": 7, "method": method, "params": body_params}
+        headers = {
+            "Content-Type": "application/json",
+            "Accept": "application/json, text/event-stream",
+            "MCP-Protocol-Version": protocol_version,
+            "Mcp-Method": header_method or method,
+        }
+        body_name = name
+        if method == "tools/call":
+            body_name = body_params.get("name")
+        if body_name is not None:
+            headers["Mcp-Name"] = header_name if header_name is not None else body_name
+        if token is not None:
+            headers["Authorization"] = f"Bearer {token}"
+        if origin is not None:
+            headers["Origin"] = origin
+        req = Request(
+            self.base_url + "/mcp",
+            data=json.dumps(payload).encode("utf-8"),
+            headers=headers,
+            method="POST",
+        )
+        try:
+            with urlopen(req, timeout=5) as response:
+                raw = response.read().decode("utf-8")
+                return response.status, json.loads(raw) if raw else {}
+        except HTTPError as exc:
+            raw = exc.read().decode("utf-8")
+            return exc.code, json.loads(raw) if raw else {}
+
+    def test_mcp_tools_list_exposes_only_three_documented_tools(self):
+        status, body = self.mcp_request("tools/list")
+        self.assertEqual(status, 200)
+        result = body["result"]
+        names = {tool["name"] for tool in result["tools"]}
+        self.assertEqual(names, {"astra_health", "astra_validate_workflow", "astra_run_workflow"})
+        run_tool = next(tool for tool in result["tools"] if tool["name"] == "astra_run_workflow")
+        self.assertFalse(run_tool["annotations"]["readOnlyHint"])
+        self.assertTrue(run_tool["annotations"]["destructiveHint"])
+
+    def test_mcp_health_tool_returns_protocol_and_service_versions(self):
+        status, body = self.mcp_request(
+            "tools/call",
+            {"name": "astra_health", "arguments": {}},
+        )
+        self.assertEqual(status, 200)
+        result = body["result"]
+        self.assertFalse(result["isError"])
+        self.assertEqual(result["structuredContent"]["status"], "ok")
+        self.assertEqual(result["structuredContent"]["mcp_protocol"], "2026-07-28")
+        self.assertEqual(result["structuredContent"]["version"], "1.2.0")
+
+    def test_mcp_validate_tool_reports_valid_manifest(self):
+        status, body = self.mcp_request(
+            "tools/call",
+            {"name": "astra_validate_workflow", "arguments": {"manifest": self.sample_manifest()}},
+        )
+        self.assertEqual(status, 200)
+        self.assertTrue(body["result"]["structuredContent"]["valid"])
+
+    def test_mcp_run_tool_executes_workflow_and_persists_memory(self):
+        payload = {
+            "name": "astra_run_workflow",
+            "arguments": {
+                "manifest": self.sample_manifest(),
+                "files": {
+                    "project.json": {
+                        "project_id": "MCP-PROJECT",
+                        "name": "MCP integration test",
+                        "objective": "Verify MCP workflow execution",
+                        "status": "active",
+                    }
+                },
+            },
+        }
+        status, body = self.mcp_request("tools/call", payload)
+        self.assertEqual(status, 200)
+        result = body["result"]
+        self.assertFalse(result["isError"])
+        self.assertEqual(result["structuredContent"]["status"], "success")
+        self.assertIn("MCP integration test", result["structuredContent"]["artifacts"]["memory-report.output"]["content"])
+        self.assertEqual(list((self.workspace / ".astra-requests").iterdir()), [])
+
+    def test_mcp_rejects_missing_authentication(self):
+        status, body = self.mcp_request("tools/list", token=None)
+        self.assertEqual(status, 401)
+        self.assertIn("authentication", body["error"])
+
+    def test_mcp_rejects_header_body_mismatch(self):
+        status, body = self.mcp_request("tools/list", header_method="tools/call")
+        self.assertEqual(status, 400)
+        self.assertEqual(body["error"]["code"], -32020)
+
+    def test_mcp_rejects_unsupported_protocol_version(self):
+        status, body = self.mcp_request(
+            "tools/list",
+            protocol_version="2025-11-25",
+        )
+        self.assertEqual(status, 400)
+        self.assertEqual(body["error"]["code"], -32022)
+        self.assertEqual(body["error"]["data"]["supported"], ["2026-07-28"])
+
+    def test_mcp_rejects_untrusted_origin(self):
+        status, body = self.mcp_request("tools/list", origin="https://attacker.example")
+        self.assertEqual(status, 403)
+        self.assertIn("Origin", body["error"])
+
+    def test_mcp_rejects_unsupported_accept_header(self):
+        # A plain JSON-only client does not meet the Streamable HTTP Accept contract.
+        payload = {
+            "jsonrpc": "2.0",
+            "id": 7,
+            "method": "tools/list",
+            "params": {
+                "_meta": {
+                    "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+                    "io.modelcontextprotocol/clientCapabilities": {},
+                }
+            },
+        }
+        req = Request(
+            self.base_url + "/mcp",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "Authorization": f"Bearer {TOKEN}",
+                "MCP-Protocol-Version": "2026-07-28",
+                "Mcp-Method": "tools/list",
+            },
+            method="POST",
+        )
+        try:
+            urlopen(req, timeout=3)
+            self.fail("Expected HTTPError")
+        except HTTPError as exc:
+            self.assertEqual(exc.code, 406)
+
     def test_validate_rejects_shell_or_unknown_operations(self):
         manifest = {
             "workflow_id": "BAD", "title": "Unsafe operation",
