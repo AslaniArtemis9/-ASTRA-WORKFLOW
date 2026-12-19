@@ -20,7 +20,7 @@ class ProjectPackDoctorTests(unittest.TestCase):
         for entry in entries:
             path = self.root / entry["path"]
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text("# Reference file\\n", encoding="utf-8")
+            path.write_text("# Reference file\n", encoding="utf-8")
         manifest = {
             "schema_version": "1.0",
             "pack_version": "1.1.0",
@@ -62,7 +62,7 @@ class ProjectPackDoctorTests(unittest.TestCase):
 
     def test_invalid_utf8_fails(self):
         manifest = self.write_pack([self.entry()])
-        (self.root / "INSTRUCTIONS.md").write_bytes(b"\\xff")
+        (self.root / "INSTRUCTIONS.md").write_bytes(bytes([0xFF]))
         result = validate_pack(manifest)
         self.assertEqual(result["status"], "FAIL")
 
