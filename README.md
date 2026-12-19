@@ -11,6 +11,7 @@ ASTRA does not alter an AI model's weights, hidden capabilities, or system permi
 - **RESEARCH** — source registry, claim ledger, evidence synthesis, and research reports.
 - **REASONING** — structured multi-criteria decisions, assumption flags, and sensitivity analysis.
 - **ENGINEERING** — project, issue, and change registers with workspace validation.
+- **ORCHESTRATION** — allow-listed coordination of Research, Reasoning, and Engineering operations from JSON workflows.
 - **QUALITY** — validation, claim audits, uncertainty checks, and independent review.
 - **CENTRAL MEMORY** — project registry, decisions, tasks, and research records.
 
@@ -21,6 +22,7 @@ ASTRA does not alter an AI model's weights, hidden capabilities, or system permi
 | Research Engine (v0.4) | Register sources and claims, validate references, generate Markdown reports, and track metadata completeness. |
 | Reasoning Engine (v0.5) | Validate decision cases, normalize criterion weights, score alternatives, account for maximize/minimize criteria, flag high-impact assumptions, and run weight-sensitivity scenarios. |
 | Engineering Engine (v0.6) | Register projects, issues, and changes; validate record structure, unique identifiers, and project references; generate Markdown engineering reports. |
+| Workflow Orchestrator (v0.7) | Run ordered, allow-listed operations across Research, Reasoning, and Engineering; validate manifests and paths; record per-step status, duration, failures, and output artifacts. |
 
 All Python tools use the standard library only. No third-party package is required.
 
@@ -60,6 +62,17 @@ python TOOLS/engineering_cli.py --workspace ./astra_workspace report --output en
 
 The example issue belongs to the example project ID ASTRA-06. Add the example project before adding the example issue.
 
+### Workflow Orchestrator
+
+Validate and run the sample multi-engine workflow:
+
+```bash
+python TOOLS/workflow_cli.py validate --manifest EXAMPLES/workflow.example.json
+python TOOLS/workflow_cli.py run --manifest EXAMPLES/workflow.example.json --report workflow-run.json
+```
+
+The manifest uses only registered engine operations; it cannot execute arbitrary shell commands. Input paths are relative to the manifest directory, while generated artifacts are written beneath the configured workspace. The sample workflow creates `EXAMPLES/astra_workspace`; use a fresh workspace or remove that generated directory before repeating the demo.
+
 ## Documentation
 
 - [Persian core engine](ENGINE/CORE_ENGINE_FA.md)
@@ -69,13 +82,14 @@ The example issue belongs to the example project ID ASTRA-06. Add the example pr
 - [Reasoning protocol](ENGINE/REASONING/REASONING_PROTOCOL_FA.md)
 - [Decision data model](ENGINE/REASONING/DECISION_MODEL_FA.md)
 - [Engineering Engine protocol](ENGINE/ENGINEERING/ENGINEERING_PROTOCOL_FA.md)
+- [Workflow Orchestrator protocol](ENGINE/WORKFLOW/WORKFLOW_ORCHESTRATOR_FA.md)
 - [Decision record template](MEMORY/DECISIONS/DECISION_RECORD_TEMPLATE.md)
 - [Roadmap](NEXT_STEPS.md)
 - [Security policy](SECURITY.md)
 
 ## Important interpretation limits
 
-ASTRA is decision support, not an autonomous authority. Research metadata scores are not credibility scores. Reasoning scores are not probabilities, objective truth values, or forecasts. The weighted-sum method is compensatory; it does not automatically enforce hard constraints. The Engineering Engine validates supplied records and references; it does not independently verify code quality, deployment, or issue resolution. Inputs, assumptions, safety implications, and real-world consequences require independent human review.
+ASTRA is decision support, not an autonomous authority. Research metadata scores are not credibility scores. Reasoning scores are not probabilities, objective truth values, or forecasts. The weighted-sum method is compensatory; it does not automatically enforce hard constraints. The Engineering Engine validates supplied records and references; it does not independently verify code quality, deployment, or issue resolution. The Workflow Orchestrator runs only its explicit allow-list and coordinates local Python modules; it is not a hosted service and does not connect ChatGPT automatically. Inputs, assumptions, safety implications, and real-world consequences require independent human review.
 
 ## Privacy and security
 
