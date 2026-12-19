@@ -1,0 +1,65 @@
+{
+  "schema_version": "1.0",
+  "reference_pack_version": "1.1",
+  "software_baseline": "1.2.1",
+  "status": "documentation_specification",
+  "language": "fa",
+  "primary_use": "ChatGPT Project reference files",
+  "synchronization": {
+    "automatic": false,
+    "user_action_required": true,
+    "execution_of_python_on_upload": false,
+    "sqlite_access_on_upload": false
+  },
+  "required_files": [
+    {
+      "path": "ASTRA_PROJECT_INSTRUCTIONS_FA.md",
+      "role": "project_instructions",
+      "priority": 3
+    },
+    {
+      "path": "CHATGPT_PROJECT/ASTRA_PROJECT_HANDBOOK_FA.md",
+      "role": "architecture_and_operating_protocol",
+      "priority": 4
+    },
+    {
+      "path": "CHATGPT_PROJECT/ASTRA_CAPABILITY_REGISTER_FA.md",
+      "role": "capability_and_limitations_authority",
+      "priority": 5
+    },
+    {
+      "path": "CHATGPT_PROJECT/ASTRA_SESSION_HANDOFF_TEMPLATE_FA.md",
+      "role": "session_handoff_template",
+      "priority": 6
+    },
+    {
+      "path": "CHATGPT_PROJECT/REFERENCE_PACK_MANIFEST.json",
+      "role": "version_and_file_registry",
+      "priority": 7
+    },
+    {
+      "path": "CHATGPT_PROJECT/REFERENCE_PACK_GOVERNANCE_FA.md",
+      "role": "release_and_consistency_rules",
+      "priority": 8
+    }
+  ],
+  "authority_order": [
+    "safety_privacy_and_law",
+    "current_execution_evidence",
+    "capability_register",
+    "project_handbook",
+    "project_instructions",
+    "session_handoff",
+    "manifest_metadata"
+  ],
+  "release_checks": [
+    "all_required_paths_exist",
+    "unique_reference_pack_version",
+    "software_baseline_is_reviewed",
+    "file_roles_and_names_match",
+    "no_unsupported_execution_or_connection_claims",
+    "cross_document_consistency_reviewed",
+    "changelog_updated",
+    "project_reupload_action_documented"
+  ]
+}
