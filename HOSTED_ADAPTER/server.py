@@ -27,7 +27,7 @@ except ModuleNotFoundError:
     from TOOLS.workflow_engine import _safe_relative, run_workflow, validate_manifest
 
 
-SERVICE_VERSION = "1.2.0"
+SERVICE_VERSION = "1.2.1"
 MCP_PROTOCOL_VERSION = "2026-07-28"
 MAX_WORKFLOW_STEPS = 40
 MAX_INPUT_FILES = 24
