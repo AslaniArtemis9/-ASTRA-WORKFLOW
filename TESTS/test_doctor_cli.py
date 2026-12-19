@@ -39,6 +39,12 @@ class DoctorTests(unittest.TestCase):
         self.assertEqual(result["summary"]["failures"], 0)
         self.assertEqual(result["summary"]["warnings"], 0)
 
+    def test_doctor_checks_hosted_adapter_contract(self):
+        self.initialize_all()
+        result = run_doctor(REPO_ROOT, self.workspace)
+        check = next(x for x in result["checks"] if x["name"] == "hosted-api-contract")
+        self.assertEqual(check["status"], "PASS")
+
     def test_missing_repository_root_fails_required_files(self):
         result = run_doctor(self.workspace, self.workspace)
         self.assertEqual(result["status"], "FAIL")
