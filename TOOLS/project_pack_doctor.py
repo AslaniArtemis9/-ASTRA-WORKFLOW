@@ -5,13 +5,12 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import sys
 from pathlib import Path, PurePosixPath
 from typing import Any
 
 
 SUPPORTED_SCHEMA = "1.0"
-VERSION_PATTERN = re.compile(r"^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?$")
+VERSION_PATTERN = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?$")
 
 
 def _version_ok(value: Any) -> bool:
@@ -80,7 +79,7 @@ def validate_pack(manifest_path: Path) -> dict[str, Any]:
             valid_entry = False
         else:
             posix = PurePosixPath(rel)
-            if posix.is_absolute() or ".." in posix.parts or "\\\\" in rel or ":" in rel:
+            if posix.is_absolute() or ".." in posix.parts or "\\" in rel or ":" in rel:
                 add(label + "-path", "FAIL", f"Unsafe relative path: {rel!r}.")
                 valid_entry = False
             elif rel in seen_paths:
