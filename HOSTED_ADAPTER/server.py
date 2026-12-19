@@ -294,6 +294,8 @@ def make_server(host: str, port: int, config: AdapterConfig) -> ThreadingHTTPSer
                 report = _scrub_paths(report, config.workspace_root)
                 artifacts, artifact_warnings = _collect_artifacts(run_manifest, config.workspace_root)
                 artifacts = _scrub_paths(artifacts, config.workspace_root)
+                # Delete uploaded request data before the response is observable by the client.
+                shutil.rmtree(request_dir, ignore_errors=True)
                 self._send_json(200, {
                     "request_id": request_id,
                     "status": report["status"],
