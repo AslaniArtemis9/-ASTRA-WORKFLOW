@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0",
+  "pack_version": "1.1.0",
+  "astra_version": "1.3.0",
+  "title": "ASTRA ChatGPT Project Reference Pack",
+  "language": "fa",
+  "canonical_order": [
+    "ASTRA_PROJECT_INSTRUCTIONS_FA.md",
+    "CHATGPT_PROJECT/ASTRA_PROJECT_HANDBOOK_FA.md",
+    "CHATGPT_PROJECT/ASTRA_CAPABILITY_REGISTER_FA.md",
+    "CHATGPT_PROJECT/ASTRA_SESSION_HANDOFF_TEMPLATE_FA.md"
+  ],
+  "required_files": [
+    {
+      "path": "ASTRA_PROJECT_INSTRUCTIONS_FA.md",
+      "role": "project_instructions",
+      "authority": 1,
+      "update_when": "When operating rules, project configuration, or workflow requirements change."
+    },
+    {
+      "path": "CHATGPT_PROJECT/ASTRA_PROJECT_HANDBOOK_FA.md",
+      "role": "architecture_and_operating_handbook",
+      "authority": 2,
+      "update_when": "When architecture, operating lifecycle, evidence rules, or safety boundaries change."
+    },
+    {
+      "path": "CHATGPT_PROJECT/ASTRA_CAPABILITY_REGISTER_FA.md",
+      "role": "capability_and_limitation_register",
+      "authority": 3,
+      "update_when": "After implementation, removal, deployment, or verification of a capability."
+    },
+    {
+      "path": "CHATGPT_PROJECT/ASTRA_SESSION_HANDOFF_TEMPLATE_FA.md",
+      "role": "session_handoff_template",
+      "authority": 4,
+      "update_when": "When session continuity fields or handoff rules change."
+    }
+  ],
+  "update_policy": {
+    "atomic_documentation_updates": true,
+    "verify_repository_version_before_upload": true,
+    "replace_project_files_after_merge_only": true,
+    "do_not_claim_automatic_project_sync": true,
+    "do_not_claim_python_or_sqlite_execution_from_file_upload": true,
+    "record_last_verified_commit_in_session_handoff": true
+  },
+  "compatibility": {
+    "minimum_astra_version": "1.3.0",
+    "project_file_upload_is_context_only": true,
+    "sqlite_memory_is_separate": true,
+    "hosted_adapter_is_optional": true
+  }
+}
