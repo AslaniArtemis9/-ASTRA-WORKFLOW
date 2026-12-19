@@ -14,7 +14,6 @@ ASTRA does not alter an AI model's weights, hidden capabilities, or system permi
 - **CENTRAL MEMORY** — persistent local SQLite store for projects, decisions, notes, assumptions, research records, and tasks.
 - **ORCHESTRATION** — allow-listed coordination of Research, Reasoning, Engineering, and Memory operations from JSON workflows.
 - **QUALITY** — deterministic execution audits, required-engine coverage, integrity checks, and human-review enforcement.
-- **CENTRAL MEMORY** — project registry, decisions, tasks, and research records.
 
 ## Implemented modules
 
@@ -26,6 +25,7 @@ ASTRA does not alter an AI model's weights, hidden capabilities, or system permi
 | Workflow Orchestrator (v0.7) | Run ordered, allow-listed operations across Research, Reasoning, Engineering, and Memory; validate manifests and paths; record per-step status, duration, failures, and output artifacts. |
 | Central Memory Engine (v0.8) | Store projects, typed knowledge records, and tasks in SQLite; enforce primary/foreign keys and schema constraints; search records and validate database integrity. |
 | Quality Gate (v0.9) | Audit workflow execution summaries, step states, required-engine coverage, duplicate IDs, timestamps, and human-review flags; produce PASS/WARN/FAIL reports. |
+| Release utilities (v1.0) | Back up and restore SQLite memory with validation and explicit overwrite protection; diagnose Python runtime, required files, imports, workflow manifest, and initialized stores. |
 
 All Python tools use the standard library only. No third-party package is required.
 
@@ -102,8 +102,24 @@ python TOOLS/workflow_cli.py run --manifest EXAMPLES/workflow.example.json --rep
 
 The manifest uses only registered engine operations; it cannot execute arbitrary shell commands. Input paths are relative to the manifest directory, while generated artifacts are written beneath the configured workspace. The sample workflow creates `EXAMPLES/astra_workspace`; use a fresh workspace or remove that generated directory before repeating the demo.
 
+## v1.0 operational checks
+
+Run the local installation diagnostic with `python TOOLS/doctor_cli.py`. It checks Python 3.11+, required repository files, module imports, workflow manifest integrity, and initialized data stores. Uninitialized stores are reported as warnings rather than failures.
+
+Central Memory supports validated backup and guarded restore:
+
+```bash
+python TOOLS/memory_cli.py --workspace ./astra_workspace/memory backup --output ./astra-memory-backup.sqlite3
+python TOOLS/memory_cli.py --workspace ./restored-memory restore --input ./astra-memory-backup.sqlite3
+python TOOLS/memory_cli.py --workspace ./restored-memory validate
+```
+
+Replacing an existing database requires the explicit `--overwrite` option. Store backups outside this public repository.
+
 ## Documentation
 
+- [Persian getting-started guide](GETTING_STARTED_FA.md)
+- [ChatGPT Project instructions](ASTRA_PROJECT_INSTRUCTIONS_FA.md)
 - [Persian core engine](ENGINE/CORE_ENGINE_FA.md)
 - [Persian operating protocol](ENGINE/OPERATING_PROTOCOL_FA.md)
 - [Research Engine protocol](ENGINE/RESEARCH/RESEARCH_PROTOCOL_FA.md)
@@ -116,7 +132,12 @@ The manifest uses only registered engine operations; it cannot execute arbitrary
 - [Quality Gate protocol](ENGINE/QUALITY/QUALITY_GATE_PROTOCOL_FA.md)
 - [Decision record template](MEMORY/DECISIONS/DECISION_RECORD_TEMPLATE.md)
 - [Roadmap](NEXT_STEPS.md)
+- [Changelog](CHANGELOG.md)
 - [Security policy](SECURITY.md)
+
+## Important integration boundary
+
+ASTRA is a local Python workflow framework, not a hosted autonomous agent. Adding files to a ChatGPT Project provides context and instructions; it does not execute this repository's Python code or change model weights. Automatic execution from ChatGPT would require a separately hosted HTTPS service and a supported tool/API integration, which are not included here. Central Memory is an explicit local SQLite database and does not automatically ingest ChatGPT conversations.
 
 ## Important interpretation limits
 
