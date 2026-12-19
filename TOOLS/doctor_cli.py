@@ -22,6 +22,8 @@ REQUIRED_MODULES = [
 
 def run_doctor(repository_root: str | Path, workspace: str | Path) -> dict[str, Any]:
     root = Path(repository_root).resolve()
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
     data_root = Path(workspace).resolve()
     checks: list[dict[str, Any]] = []
     failures = 0
