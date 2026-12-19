@@ -27,6 +27,17 @@ class WorkflowEngineTests(unittest.TestCase):
             "issue_id": "ISSUE-01", "project_id": "ASTRA-06", "title": "Example",
             "description": "Example issue", "severity": "low", "status": "open"
         }), encoding="utf-8")
+        (self.root / "memory_project.json").write_text(json.dumps({
+            "project_id": "MEM-01", "name": "Memory sample", "objective": "Test searchable records", "status": "active"
+        }), encoding="utf-8")
+        (self.root / "memory_record.json").write_text(json.dumps({
+            "record_id": "REC-01", "project_id": "MEM-01", "record_type": "note",
+            "title": "Evidence traceability", "content": "Store source references and uncertainty"
+        }), encoding="utf-8")
+        (self.root / "memory_task.json").write_text(json.dumps({
+            "task_id": "TASK-01", "project_id": "MEM-01", "title": "Verify source links",
+            "description": "Test central-memory task storage", "priority": "high"
+        }), encoding="utf-8")
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -63,16 +74,26 @@ class WorkflowEngineTests(unittest.TestCase):
                 {"id": "engineering-project", "engine": "engineering", "operation": "add-project", "input": "project.json"},
                 {"id": "engineering-issue", "engine": "engineering", "operation": "add-issue", "input": "issue.json"},
                 {"id": "engineering-check", "engine": "engineering", "operation": "validate"},
-                {"id": "engineering-report", "engine": "engineering", "operation": "report", "output": "reports/engineering.md"}
+                {"id": "engineering-report", "engine": "engineering", "operation": "report", "output": "reports/engineering.md"},
+                {"id": "memory-init", "engine": "memory", "operation": "init"},
+                {"id": "memory-project", "engine": "memory", "operation": "add-project", "input": "memory_project.json"},
+                {"id": "memory-record", "engine": "memory", "operation": "add-record", "input": "memory_record.json"},
+                {"id": "memory-task", "engine": "memory", "operation": "add-task", "input": "memory_task.json"},
+                {"id": "memory-search", "engine": "memory", "operation": "search", "query": "traceability"},
+                {"id": "memory-check", "engine": "memory", "operation": "validate"},
+                {"id": "memory-report", "engine": "memory", "operation": "report", "output": "reports/memory.md"}
             ]
         }
         result = run_workflow(manifest, self.root)
         self.assertEqual(result["status"], "success")
         self.assertEqual(result["summary"]["failed"], 0)
-        self.assertEqual(result["summary"]["success"], 8)
+        self.assertEqual(result["summary"]["success"], 15)
         self.assertTrue((self.root / "runtime/reports/decision.md").exists())
         self.assertTrue((self.root / "runtime/reports/decision.json").exists())
         self.assertTrue((self.root / "runtime/reports/engineering.md").exists())
+        self.assertTrue((self.root / "runtime/reports/memory.md").exists())
+        memory_step = next(step for step in result["steps"] if step["step_id"] == "memory-search")
+        self.assertEqual(memory_step["result"]["count"], 1)
 
     def test_failure_stops_following_steps_by_default(self):
         manifest = {
