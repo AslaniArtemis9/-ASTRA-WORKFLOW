@@ -1,6 +1,6 @@
 # راهنمای مرجع ASTRA برای ChatGPT Project
 
-**نسخهٔ بسته:** 1.2.0  
+**نسخهٔ بسته:** 1.2.1  
 **مبنای نرم‌افزاری:** ASTRA WORKFLOW 1.2.1  
 **معماری انتخاب‌شده:** Hybrid  
 **دامنه:** All Knowledge Domains  
