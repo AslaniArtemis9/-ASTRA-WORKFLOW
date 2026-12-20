@@ -52,6 +52,7 @@ def check_pack(root: Path) -> dict:
 
     version_checks = [
         ("CHATGPT_PROJECT/ASTRA_PROJECT_HANDBOOK_FA.md", astra_version, "software version"),
+        ("CHATGPT_PROJECT/ASTRA_PROJECT_HANDBOOK_FA.md", pack_version, "reference-pack version"),
         ("CHATGPT_PROJECT/ASTRA_CAPABILITY_REGISTER_FA.md", astra_version, "software version"),
         ("CHATGPT_PROJECT/ASTRA_REFERENCE_GOVERNANCE_FA.md", astra_version, "software version"),
         ("CHATGPT_PROJECT/ASTRA_CAPABILITY_REGISTER_FA.md", pack_version, "reference-pack version"),
