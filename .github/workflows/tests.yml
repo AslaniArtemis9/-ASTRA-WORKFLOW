@@ -24,6 +24,8 @@ jobs:
           --workspace EXAMPLES/research_benchmark_workspace
           --dataset EXAMPLES/research_retrieval_benchmark.json
           --k 1 --min-mrr 1 --min-recall 1
+      - name: Validate optional Crossref DOI lookup CLI
+        run: python TOOLS/research_doi_crossref.py --help
       - name: Validate reasoning example
         run: python TOOLS/reasoning_cli.py validate --input EXAMPLES/decision_case.example.json
       - name: Validate workflow manifest
