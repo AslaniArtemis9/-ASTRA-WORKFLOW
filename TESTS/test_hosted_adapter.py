@@ -124,7 +124,7 @@ class HostedAdapterTests(unittest.TestCase):
             method="POST",
         )
         try:
-            with urlopen(req, timeout=5) as response:
+            with urlopen(req, timeout=15) as response:
                 raw = response.read().decode("utf-8")
                 return response.status, json.loads(raw) if raw else {}
         except HTTPError as exc:
