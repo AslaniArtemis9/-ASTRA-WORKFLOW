@@ -41,3 +41,16 @@ python TOOLS/project_pack_doctor.py
 ## توجه
 
 این بسته شامل مستندات و قراردادهای کاری است؛ کد اجرایی ASTRA همچنان در پوشه‌های اصلی مخزن قرار دارد و برای اجرا به محیط Python یا سرویس میزبان نیاز دارد.
+
+
+## به‌روزرسانی Project موجود به بستهٔ 1.2.0
+
+اگر نسخهٔ قبلی بسته را در ChatGPT Project بارگذاری کرده‌ای، پس از انتشار نسخهٔ 1.2.0 این سه فایل را در Sources با نسخهٔ جدید جایگزین کن:
+
+1. `ASTRA_PROJECT_HANDBOOK_FA.md`
+2. `ASTRA_CAPABILITY_REGISTER_FA.md`
+3. `ASTRA_REFERENCE_GOVERNANCE_FA.md`
+
+فایل `ASTRA_PROJECT_INSTRUCTIONS_FA.md` در این تغییر عوض نشده است؛ بنابراین نیازی به جایگزینی متن Project Instructions نیست. فایل handoff نیز تغییر نکرده است. فایل manifest برای کنترل مخزن است و بارگذاری آن در Project اجباری نیست.
+
+بارگذاری یا جایگزینی باید دستی انجام شود؛ مخزن نمی‌تواند فایل‌های داخل Project را خودکار همگام کند.
