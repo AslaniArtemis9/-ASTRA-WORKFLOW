@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from TOOLS.research_source_audit import audit_sources, inspect_identifier
+from TOOLS.research_source_audit import audit_sources, inspect_identifier, main
 
 
 class ResearchSourceAuditTests(unittest.TestCase):
@@ -80,6 +80,33 @@ class ResearchSourceAuditTests(unittest.TestCase):
             Path(tmp, "sources.json").write_text("{}", encoding="utf-8")
             with self.assertRaises(ValueError):
                 audit_sources(tmp)
+
+    def test_cli_exit_codes_and_json_output(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "sources.json").write_text(
+                json.dumps([{"source_id": "S-1", "url_or_doi": "bad identifier"}]),
+                encoding="utf-8",
+            )
+            self.assertEqual(main(["--workspace", tmp]), 1)
+
+            (root / "sources.json").write_text(
+                json.dumps([{"source_id": "S-1", "url_or_doi": "10.1000/example"}]),
+                encoding="utf-8",
+            )
+            output = root / "audit" / "report.json"
+            self.assertEqual(
+                main(["--workspace", tmp, "--output", str(output)]), 0
+            )
+            saved = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(saved["summary"]["valid"], 1)
+
+    def test_strict_mode_fails_for_missing_identifier(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "sources.json").write_text(
+                json.dumps([{"source_id": "S-1"}]), encoding="utf-8"
+            )
+            self.assertEqual(main(["--workspace", tmp, "--strict"]), 1)
 
 
 if __name__ == "__main__":
