@@ -13,8 +13,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit, urlunsplit
 
-DOI_PATTERN = re.compile(r"10\\.\\d{4,9}/[^\\s<>\\"{}|\\\\^\\x60]+", re.IGNORECASE)
-DOMAIN_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\Z")
+DOI_PATTERN = re.compile(r"10\.\d{4,9}/[^\s<>\"{}|\\^\x60]+", re.IGNORECASE)
+DOMAIN_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\Z")
 DOI_HOSTS = {"doi.org", "www.doi.org"}
 FORBIDDEN_HOSTS = {"localhost"}
 FORBIDDEN_SUFFIXES = (".localhost", ".local", ".internal", ".test")
@@ -224,7 +224,7 @@ def main(argv=None):
         if args.output:
             output = Path(args.output)
             output.parent.mkdir(parents=True, exist_ok=True)
-            output.write_text(rendered + "\\n", encoding="utf-8")
+            output.write_text(rendered + "\n", encoding="utf-8")
         else:
             print(rendered)
 
