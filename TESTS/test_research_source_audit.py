@@ -40,6 +40,7 @@ class ResearchSourceAuditTests(unittest.TestCase):
             "file:///etc/passwd",
             "http://localhost/admin",
             "http://127.0.0.1/private",
+            "http://127.1/private",
             "https://user:secret@example.org/paper",
             "https://example.org:99999/paper",
             "https://not a host.example/paper",
