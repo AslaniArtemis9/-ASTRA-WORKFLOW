@@ -229,6 +229,11 @@ class HostedAdapterTests(unittest.TestCase):
         self.assertEqual(status, 403)
         self.assertIn("Origin", body["error"])
 
+    def test_mcp_rejects_malformed_origin(self):
+        status, body = self.mcp_request("tools/list", origin="http://[invalid")
+        self.assertEqual(status, 403)
+        self.assertIn("Origin", body["error"])
+
     def test_mcp_rejects_unsupported_accept_header(self):
         # A plain JSON-only client does not meet the Streamable HTTP Accept contract.
         payload = {
