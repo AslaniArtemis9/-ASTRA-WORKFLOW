@@ -65,7 +65,7 @@ def _normalize_url(value):
         "scheme_allowed": False,
         "host_present": False,
         "credentials_absent": False,
-        "host_public_shape": False,
+        "host_syntax_valid": False,
         "port_valid": False,
     }
     notes = []
@@ -114,7 +114,7 @@ def _normalize_url(value):
             notes.append("Hostname cannot be normalized using IDNA.")
             return None, checks, notes
         labels = ascii_host.split(".")
-        if len(labels) < 2 or any(
+        if len(labels) < 2 or all(label.isdigit() for label in labels) or any(
             not label or len(label) > 63 or not DOMAIN_LABEL.fullmatch(label)
             for label in labels
         ):
@@ -122,7 +122,7 @@ def _normalize_url(value):
             return None, checks, notes
         is_ipv6 = False
 
-    checks["host_public_shape"] = True
+    checks["host_syntax_valid"] = True
     if not (checks["scheme_allowed"] and checks["credentials_absent"]):
         return None, checks, notes
 
