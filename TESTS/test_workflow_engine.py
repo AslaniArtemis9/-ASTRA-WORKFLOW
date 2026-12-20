@@ -20,6 +20,18 @@ class WorkflowEngineTests(unittest.TestCase):
             ],
             "assumptions": [], "constraints": [], "limitations": []
         }), encoding="utf-8")
+        (self.root / "research_source.json").write_text(json.dumps({
+            "source_id": "SRC-1", "title": "Synthetic source fixture",
+            "authors_or_institution": "ASTRA tests", "publication_date": "2026",
+            "url_or_doi": "https://example.org/fixture", "source_type": "primary",
+            "claims_supported": ["CLM-1"], "methods": "Synthetic test data",
+            "limitations": "Not a real publication", "verification_status": "metadata_checked"
+        }), encoding="utf-8")
+        (self.root / "research_claim.json").write_text(json.dumps({
+            "claim_id": "CLM-1", "statement": "The test claim links to its source.",
+            "confidence": "medium", "supporting_sources": ["SRC-1"],
+            "contradicting_sources": [], "rationale": "Synthetic integration fixture."
+        }), encoding="utf-8")
         (self.root / "project.json").write_text(json.dumps({
             "project_id": "ASTRA-06", "name": "ASTRA", "objective": "Test", "status": "active"
         }), encoding="utf-8")
@@ -63,12 +75,15 @@ class WorkflowEngineTests(unittest.TestCase):
 
     def test_full_workflow_runs_research_reasoning_and_engineering(self):
         manifest = {
-            "workflow_id": "WF-INTEGRATION", "title": "Three-engine integration",
+            "workflow_id": "WF-INTEGRATION", "title": "Four-engine integration with research evidence",
             "workspace": "runtime",
             "required_engines": ["research", "reasoning", "engineering", "memory"],
             "steps": [
                 {"id": "research-init", "engine": "research", "operation": "init"},
+                {"id": "research-source", "engine": "research", "operation": "add-source", "input": "research_source.json"},
+                {"id": "research-claim", "engine": "research", "operation": "add-claim", "input": "research_claim.json"},
                 {"id": "research-check", "engine": "research", "operation": "validate"},
+                {"id": "research-report", "engine": "research", "operation": "report", "output": "reports/research.md"},
                 {"id": "reasoning-analysis", "engine": "reasoning", "operation": "analyze",
                  "input": "case.json", "output": "reports/decision.md", "json_output": "reports/decision.json"},
                 {"id": "engineering-init", "engine": "engineering", "operation": "init"},
@@ -88,12 +103,17 @@ class WorkflowEngineTests(unittest.TestCase):
         result = run_workflow(manifest, self.root)
         self.assertEqual(result["status"], "success")
         self.assertEqual(result["summary"]["failed"], 0)
-        self.assertEqual(result["summary"]["success"], 15)
+        self.assertEqual(result["summary"]["success"], 18)
         self.assertEqual(result["quality"]["status"], "PASS")
+        self.assertTrue((self.root / "runtime/reports/research.md").exists())
         self.assertTrue((self.root / "runtime/reports/decision.md").exists())
         self.assertTrue((self.root / "runtime/reports/decision.json").exists())
         self.assertTrue((self.root / "runtime/reports/engineering.md").exists())
         self.assertTrue((self.root / "runtime/reports/memory.md").exists())
+        research_step = next(step for step in result["steps"] if step["step_id"] == "research-check")
+        self.assertEqual(research_step["result"], {"sources": 1, "claims": 1})
+        research_report = (self.root / "runtime/reports/research.md").read_text(encoding="utf-8")
+        self.assertIn("The test claim links to its source.", research_report)
         memory_step = next(step for step in result["steps"] if step["step_id"] == "memory-search")
         self.assertEqual(memory_step["result"]["count"], 1)
 

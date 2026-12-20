@@ -1,0 +1,12 @@
+{
+  "source_id": "SRC-DEMO-01",
+  "title": "نمونهٔ آموزشی برای آزمون ردیابی شواهد",
+  "authors_or_institution": "ASTRA Test Fixture",
+  "publication_date": "2026",
+  "url_or_doi": "https://example.org/astra-test-fixture",
+  "source_type": "primary",
+  "claims_supported": ["CLM-DEMO-01"],
+  "methods": "Synthetic fixture used only to test source-claim linkage.",
+  "limitations": "Not a real scientific publication; must not be cited as evidence.",
+  "verification_status": "metadata_checked"
+}

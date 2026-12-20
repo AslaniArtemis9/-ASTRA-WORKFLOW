@@ -1,6 +1,6 @@
 {
-  "workflow_id": "ASTRA-DEMO-01",
-  "title": "اجرای آزمایشی سه موتور ASTRA",
+  "workflow_id": "ASTRA-DEMO-02",
+  "title": "اجرای یکپارچهٔ چهار موتور ASTRA با دادهٔ پژوهشی آزمایشی",
   "workspace": "astra_workspace",
   "stop_on_error": true,
   "steps": [
@@ -10,9 +10,27 @@
       "operation": "init"
     },
     {
+      "id": "research-add-source",
+      "engine": "research",
+      "operation": "add-source",
+      "input": "research_source.example.json"
+    },
+    {
+      "id": "research-add-claim",
+      "engine": "research",
+      "operation": "add-claim",
+      "input": "research_claim.example.json"
+    },
+    {
       "id": "research-validate",
       "engine": "research",
       "operation": "validate"
+    },
+    {
+      "id": "research-report",
+      "engine": "research",
+      "operation": "report",
+      "output": "reports/research-report.md"
     },
     {
       "id": "reasoning-analysis",
