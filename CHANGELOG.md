@@ -1,4 +1,17 @@
-## 1.3.0 — Project reference pack governance (in development)
+## 1.5.0 — Offline research identifier audit (development)
+- Add offline DOI/URL structural inspection and canonicalization for research source records.
+- Reject unsupported URL schemes, embedded credentials, local/internal hostnames, and non-public IP addresses.
+- Distinguish missing identifiers from malformed identifiers.
+- Explicitly report that no network or DNS checks are performed; syntax validity is not source existence or scientific credibility.
+- Add a Persian usage guide and regression tests.
+
+## 1.4.0 — Research retrieval baseline (merged)
+- Add deterministic offline BM25 retrieval over source metadata and linked research claims.
+- Support source-type and verification-status filters, Persian character normalization, stable ranking, and JSON output.
+- Document that lexical retrieval is not embedding-based semantic understanding.
+- CI passed on Python 3.11 and 3.12; merged into main.
+
+## 1.3.0 — Project reference pack governance (merged)
 - Add a machine-readable manifest for the authoritative ChatGPT Project reference files.
 - Add governance rules for pack versioning, precedence, updates, and session handoff.
 - Add a local Project Pack Doctor to validate manifest structure, paths, versions, required files, and UTF-8 readability.
