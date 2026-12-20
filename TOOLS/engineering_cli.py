@@ -157,27 +157,41 @@ def validate_workspace(workspace: str | Path) -> list[str]:
     issue_ids: set[str] = set()
     change_ids: set[str] = set()
     for i, item in enumerate(projects):
+        if not isinstance(item, dict):
+            errors.append(f"project[{i}]: record must be a JSON object")
+            continue
         errors.extend(f"project[{i}]: {e}" for e in validate_project(item))
         pid = item.get("project_id")
-        if pid in project_ids:
-            errors.append(f"project[{i}]: duplicate project_id {pid}")
-        project_ids.add(pid)
+        if isinstance(pid, str) and pid:
+            if pid in project_ids:
+                errors.append(f"project[{i}]: duplicate project_id {pid}")
+            project_ids.add(pid)
     for i, item in enumerate(issues):
+        if not isinstance(item, dict):
+            errors.append(f"issue[{i}]: record must be a JSON object")
+            continue
         errors.extend(f"issue[{i}]: {e}" for e in validate_issue(item))
         iid = item.get("issue_id")
-        if iid in issue_ids:
-            errors.append(f"issue[{i}]: duplicate issue_id {iid}")
-        issue_ids.add(iid)
-        if item.get("project_id") not in project_ids:
-            errors.append(f"issue[{i}]: unknown project_id {item.get('project_id')}")
+        if isinstance(iid, str) and iid:
+            if iid in issue_ids:
+                errors.append(f"issue[{i}]: duplicate issue_id {iid}")
+            issue_ids.add(iid)
+        project_id = item.get("project_id")
+        if not isinstance(project_id, str) or project_id not in project_ids:
+            errors.append(f"issue[{i}]: unknown project_id {project_id}")
     for i, item in enumerate(changes):
+        if not isinstance(item, dict):
+            errors.append(f"change[{i}]: record must be a JSON object")
+            continue
         errors.extend(f"change[{i}]: {e}" for e in validate_change(item))
         cid = item.get("change_id")
-        if cid in change_ids:
-            errors.append(f"change[{i}]: duplicate change_id {cid}")
-        change_ids.add(cid)
-        if item.get("project_id") not in project_ids:
-            errors.append(f"change[{i}]: unknown project_id {item.get('project_id')}")
+        if isinstance(cid, str) and cid:
+            if cid in change_ids:
+                errors.append(f"change[{i}]: duplicate change_id {cid}")
+            change_ids.add(cid)
+        project_id = item.get("project_id")
+        if not isinstance(project_id, str) or project_id not in project_ids:
+            errors.append(f"change[{i}]: unknown project_id {project_id}")
     return errors
 
 
