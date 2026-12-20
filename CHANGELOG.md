@@ -3,16 +3,18 @@
 - Record the optional Crossref DOI metadata lookup with its fixed-host, bounded-request, and scientific-validity limitations.
 - Bump the manifest, handbook, governance document, and capability register to reference pack 1.3.0 while keeping software VERSION 1.2.1.
 - Document the manual update of the three Project source documents; Project Instructions and the handoff template remain unchanged.
+
+## Reference pack 1.2.0 — Capability and version synchronization (merged in PR #22)
 - Refresh the capability register from the merged research retrieval, benchmark, and offline identifier-audit code.
 - Align the manifest, handbook, governance document, and capability register to reference pack 1.2.0.
 - Extend cross-document consistency checks to detect handbook pack-version drift.
 - Document the required manual update for an existing ChatGPT Project.
 
-## 1.5.1 — Optional Crossref DOI metadata lookup (development)
+## 1.5.1 — Optional Crossref DOI metadata lookup (merged in PR #23)
 - Add a bounded, optional Crossref-only DOI metadata lookup on the fixed HTTPS API host.
 - Identify the DOI registration agency before retrieving a Crossref work record; do not classify non-Crossref registration as invalid.
 - Reject redirects, bound request timeout and JSON body size, and validate content type, response shape, and returned DOI.
-- Add mock-only tests; CI must not make live Crossref requests.
+- Add mock-only tests and CLI help validation; CI made no live Crossref requests.
 - State explicitly that registry metadata does not establish peer review, scientific quality, or claim correctness.
 
 ## 1.4.2 — Labeled retrieval benchmark baseline (merged)
