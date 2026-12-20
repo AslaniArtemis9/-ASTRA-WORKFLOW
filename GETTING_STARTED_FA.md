@@ -56,7 +56,7 @@ python TOOLS/workflow_cli.py run --manifest EXAMPLES/workflow.example.json --rep
 پس از اجرای نمونه، گزارش واقعی تولیدشده را به Quality Gate بده. برای نمونهٔ موجود در ریشهٔ مخزن:
 
 ```bash
-python TOOLS/quality_cli.py --input workflow-run.json --output quality-report.md --json-output quality-result.json --require-engine research --require-engine reasoning --require-engine engineering --require-engine memory
+python TOOLS/quality_cli.py --input EXAMPLES/workflow-run.json --output quality-report.md --json-output quality-result.json --require-engine research --require-engine reasoning --require-engine engineering --require-engine memory
 ```
 
 - **PASS:** کنترل‌های فرایندی پیکربندی‌شده عبور کرده‌اند.
