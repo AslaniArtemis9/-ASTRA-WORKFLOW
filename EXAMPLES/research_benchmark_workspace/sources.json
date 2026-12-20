@@ -1,0 +1,50 @@
+[
+  {
+    "source_id": "S-BH",
+    "title": "Black hole accretion disk and event horizon",
+    "source_type": "primary",
+    "verification_status": "content_reviewed",
+    "authors_or_institution": "Example Astrophysics Group",
+    "methods": "X-ray telescope observations",
+    "limitations": "Synthetic benchmark record",
+    "claims_supported": [
+      "C-BH"
+    ]
+  },
+  {
+    "source_id": "S-PL",
+    "title": "Plant photosynthesis and chlorophyll light absorption",
+    "source_type": "review",
+    "verification_status": "metadata_checked",
+    "authors_or_institution": "Example Plant Science Lab",
+    "methods": "Laboratory measurements",
+    "limitations": "Synthetic benchmark record",
+    "claims_supported": [
+      "C-PL"
+    ]
+  },
+  {
+    "source_id": "S-QE",
+    "title": "Quantum entanglement and photon correlation",
+    "source_type": "primary",
+    "verification_status": "content_reviewed",
+    "authors_or_institution": "Example Quantum Optics Group",
+    "methods": "Photon correlation measurements",
+    "limitations": "Synthetic benchmark record",
+    "claims_supported": [
+      "C-QE"
+    ]
+  },
+  {
+    "source_id": "S-FA",
+    "title": "سیاه چاله و افق رویداد",
+    "source_type": "textbook",
+    "verification_status": "metadata_checked",
+    "authors_or_institution": "نمونهٔ آموزشی",
+    "methods": "توضیح مفهومی ساختگی برای آزمون",
+    "limitations": "رکورد ساختگی برای آزمون واژگانی",
+    "claims_supported": [
+      "C-FA"
+    ]
+  }
+]

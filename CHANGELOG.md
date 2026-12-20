@@ -1,4 +1,10 @@
-## 1.4.1 — BM25 field normalization and input validation (development)
+## 1.4.2 — Labeled retrieval benchmark baseline (development)
+- Add a local labeled-set benchmark for Precision@k, Recall@k, AP@k, MAP@k, MRR, and hit rate.
+- Validate benchmark labels against workspace source IDs and optional source filters.
+- Add a small synthetic bilingual fixture for CI regression; it is not a general-purpose accuracy claim.
+- Add tests for metric calculations, malformed labels, CLI thresholds, and fixture evaluation.
+
+## 1.4.1 — BM25 field normalization and input validation (merged)
 - Correct BM25 length normalization to use an independent average length for each searchable field.
 - Validate workspace JSON shapes and claim references before indexing.
 - Reject boolean and non-integer result limits and validate BM25 parameters.

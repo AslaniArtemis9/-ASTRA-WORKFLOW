@@ -18,6 +18,12 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Run unit tests
         run: python -m unittest discover -s TESTS -v
+      - name: Run offline research retrieval benchmark
+        run: >-
+          python TOOLS/research_retrieval_benchmark.py
+          --workspace EXAMPLES/research_benchmark_workspace
+          --dataset EXAMPLES/research_retrieval_benchmark.json
+          --k 1 --min-mrr 1 --min-recall 1
       - name: Validate reasoning example
         run: python TOOLS/reasoning_cli.py validate --input EXAMPLES/decision_case.example.json
       - name: Validate workflow manifest
