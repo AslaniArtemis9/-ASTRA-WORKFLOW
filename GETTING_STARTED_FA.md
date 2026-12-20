@@ -91,13 +91,14 @@ python TOOLS/memory_cli.py --workspace ./restored-memory validate
 
 1. یک ChatGPT Project برای ASTRA ایجاد کن.
 2. متن فایل ریشهٔ مخزن `ASTRA_PROJECT_INSTRUCTIONS_FA.md` را در بخش Project Instructions قرار بده.
-3. این چهار فایل را از پوشهٔ `CHATGPT_PROJECT` در Sources بارگذاری کن:
+3. این چهار فایل را از پوشهٔ `CHATGPT_PROJECT` در Sources بارگذاری کن و فایل دستورالعمل ریشه را جداگانه در Project Instructions قرار بده:
    - `ASTRA_PROJECT_HANDBOOK_FA.md`
    - `ASTRA_CAPABILITY_REGISTER_FA.md`
    - `ASTRA_REFERENCE_GOVERNANCE_FA.md`
    - `ASTRA_SESSION_HANDOFF_TEMPLATE_FA.md`
-4. در شروع کار، از دستیار بخواه نسخهٔ بسته، فایل‌های مرجع قابل‌دسترسی و محدودیت‌های اجرایی را اعلام کند.
-5. در پایان هر فعالیت مهم، handoff تولید کن و در صورت تغییر اسناد رسمی، فایل‌های Project را دستی به‌روزرسانی کن.
+4. در نتیجه پنج فایل مرجع/دستورالعمل اجباری در Project خواهی داشت: یک Project Instruction و چهار فایل Sources.
+5. در شروع کار، از دستیار بخواه نسخهٔ بسته، فایل‌های مرجع قابل‌دسترسی و محدودیت‌های اجرایی را اعلام کند.
+6. در پایان هر فعالیت مهم، handoff تولید کن و در صورت تغییر اسناد رسمی، فایل‌های Project را دستی به‌روزرسانی کن.
 
 **مرز فنی:** این روش از فایل‌ها برای ارائهٔ زمینه و دستورالعمل به دستیار استفاده می‌کند. فایل‌های Project به‌تنهایی کد Python را اجرا نمی‌کنند، به SQLite محلی دسترسی ندارند و مکالمات را با حافظهٔ مرکزی ASTRA همگام نمی‌کنند. برای همین مسیرِ استفاده از Project، اتصال مستقیم ChatGPT، سرویس عمومی یا MCP لازم نیست.
 
