@@ -59,6 +59,19 @@ class EngineeringEngineTests(unittest.TestCase):
         self.assertEqual(validate_project(self.project()), [])
         self.assertTrue(validate_project({"project_id": "x", "name": "", "objective": "", "status": "unknown"}))
 
+    def test_workspace_validation_reports_non_object_records_without_crashing(self):
+        root = Path(self.ws)
+        (root / "projects.json").write_text('[null, {"project_id": [], "name": "Bad", "objective": "Bad", "status": "active"}]', encoding="utf-8")
+        (root / "issues.json").write_text('[false]', encoding="utf-8")
+        (root / "changes.json").write_text('[42]', encoding="utf-8")
+
+        errors = validate_workspace(self.ws)
+
+        self.assertTrue(any("project[0]: record must be a JSON object" in error for error in errors))
+        self.assertTrue(any("project_id must be 2-64 safe characters" in error for error in errors))
+        self.assertTrue(any("issue[0]: record must be a JSON object" in error for error in errors))
+        self.assertTrue(any("change[0]: record must be a JSON object" in error for error in errors))
+
     def test_duplicate_change_rejected(self):
         add_project(self.ws, self.project())
         change = {"change_id": "CHG-01", "project_id": "ASTRA-01", "title": "Doc update", "change_type": "docs", "summary": "Update docs"}
