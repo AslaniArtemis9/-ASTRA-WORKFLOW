@@ -21,7 +21,8 @@ ASTRA does not alter an AI model's weights, hidden capabilities, or system permi
 |---|---|
 | Research Engine (v0.4) | Register sources and claims, validate references, generate Markdown reports, and track metadata completeness. |
 | Research retrieval (milestones 1.4.0–1.4.2) | Offline field-weighted BM25 search, source/verification filters, independent field-length normalization, and a labeled retrieval benchmark with P@k, R@k, MAP, and MRR. The benchmark fixture is synthetic and small; this is not semantic embedding retrieval. |
-| Research identifier audit (milestone 1.5.0) | Offline DOI/URL syntax checks and DOI normalization. It does not resolve identifiers, check live availability, or establish scientific credibility. |
+| Research identifier audit (milestone 1.5.0) | Offline DOI/URL syntax checks and DOI normalization. It does not check live URL availability or scientific credibility. |
+| Optional Crossref DOI metadata (milestone 1.5.1) | Checks the registration agency and retrieves Crossref registry metadata through the fixed HTTPS API host with bounded requests. It does not fetch arbitrary article URLs, retrieve other registries, or establish scientific validity. | |
 | Reasoning Engine (v0.5) | Validate decision cases, normalize criterion weights, score alternatives, account for maximize/minimize criteria, flag high-impact assumptions, and run weight-sensitivity scenarios. |
 | Engineering Engine (v0.6) | Register projects, issues, and changes; validate record structure, unique identifiers, and project references; generate Markdown engineering reports. |
 | Workflow Orchestrator (v0.7) | Run ordered, allow-listed operations across Research, Reasoning, Engineering, and Memory; validate manifests and paths; record per-step status, duration, failures, and output artifacts. |
@@ -77,6 +78,7 @@ Search the local source registry and its linked claims with weighted BM25, then 
 python TOOLS/research_retrieval.py --workspace ./astra_workspace --query "black hole accretion" --limit 5
 python TOOLS/research_retrieval_benchmark.py --workspace EXAMPLES/research_benchmark_workspace --dataset EXAMPLES/research_retrieval_benchmark.json --k 1
 python TOOLS/research_source_audit.py --workspace ./astra_workspace
+python TOOLS/research_doi_crossref.py --doi 10.1000/xyz123
 python TOOLS/research_doi_crossref.py --doi 10.1000/xyz123
 ```
 
