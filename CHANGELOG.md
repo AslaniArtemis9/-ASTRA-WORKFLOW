@@ -1,4 +1,9 @@
-## 1.4.2 — Labeled retrieval benchmark baseline (development)
+## 1.4.2 — Labeled retrieval benchmark baseline (merged)
+- Add a local labeled-set benchmark for Precision@k, Recall@k, AP@k, MAP@k, MRR, and hit rate.
+- Validate benchmark labels against workspace source IDs and optional source filters.
+- Add a small synthetic bilingual fixture for CI regression; it is not a general-purpose accuracy claim.
+- Add tests for metric calculations, malformed labels, CLI thresholds, and fixture evaluation.
+- Add the benchmark command as a required CI step on Python 3.11 and 3.12.
 - Add a local labeled-set benchmark for Precision@k, Recall@k, AP@k, MAP@k, MRR, and hit rate.
 - Validate benchmark labels against workspace source IDs and optional source filters.
 - Add a small synthetic bilingual fixture for CI regression; it is not a general-purpose accuracy claim.
