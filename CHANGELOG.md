@@ -1,4 +1,8 @@
-## Reference pack 1.2.0 — Capability and version synchronization (merged in PR #22)
+## Reference pack 1.3.0 — Crossref capability synchronization (development)
+- Refresh the capability register against the main repository state after PR #23.
+- Record the optional Crossref DOI metadata lookup with its fixed-host, bounded-request, and scientific-validity limitations.
+- Bump the manifest, handbook, governance document, and capability register to reference pack 1.3.0 while keeping software VERSION 1.2.1.
+- Document the manual update of the three Project source documents; Project Instructions and the handoff template remain unchanged.
 - Refresh the capability register from the merged research retrieval, benchmark, and offline identifier-audit code.
 - Align the manifest, handbook, governance document, and capability register to reference pack 1.2.0.
 - Extend cross-document consistency checks to detect handbook pack-version drift.
