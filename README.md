@@ -79,7 +79,6 @@ python TOOLS/research_retrieval.py --workspace ./astra_workspace --query "black 
 python TOOLS/research_retrieval_benchmark.py --workspace EXAMPLES/research_benchmark_workspace --dataset EXAMPLES/research_retrieval_benchmark.json --k 1
 python TOOLS/research_source_audit.py --workspace ./astra_workspace
 python TOOLS/research_doi_crossref.py --doi 10.1000/xyz123
-python TOOLS/research_doi_crossref.py --doi 10.1000/xyz123
 ```
 
 Retrieval is lexical rather than embedding-based semantic search. Benchmark metrics depend on the quality of the supplied relevance labels; the repository fixture is synthetic and intended only for regression testing. DOI/URL structural auditing is offline syntax validation. The optional Crossref command contacts only the fixed Crossref API host to retrieve registry metadata; it does not fetch arbitrary article URLs or establish scientific validity.
