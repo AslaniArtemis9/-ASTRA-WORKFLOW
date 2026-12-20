@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "pack_version": "1.2.0",
+  "pack_version": "1.2.1",
   "astra_version": "1.2.1",
   "language": "fa",
   "description": "Authoritative reference files for operating ASTRA through a ChatGPT Project.",
