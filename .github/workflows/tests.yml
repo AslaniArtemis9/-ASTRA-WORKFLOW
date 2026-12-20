@@ -34,5 +34,7 @@ jobs:
         run: python -c "import json; d=json.load(open('HOSTED_ADAPTER/openapi.json', encoding='utf-8')); assert d['openapi']=='3.1.0'; assert {'/health', '/v1/workflows/validate', '/v1/workflows/run', '/mcp'} <= set(d['paths'])"
       - name: Validate ASTRA Project reference pack
         run: python TOOLS/project_pack_doctor.py
+      - name: Validate ASTRA Project cross-document consistency
+        run: python TOOLS/project_pack_consistency.py
       - name: Run ASTRA installation doctor
         run: python TOOLS/doctor_cli.py --workspace EXAMPLES/astra_workspace
