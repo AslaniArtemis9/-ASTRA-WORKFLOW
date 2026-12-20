@@ -100,6 +100,13 @@ class ProjectPackConsistencyTests(unittest.TestCase):
                 encoding="utf-8")
             self.assertEqual(check_pack(root)["status"], "FAIL")
 
+    def test_empty_root_version_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.make_pack(root)
+            (root / "VERSION").write_text("", encoding="utf-8")
+            self.assertEqual(check_pack(root)["status"], "FAIL")
+
     def test_unsafe_manifest_path_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
