@@ -50,7 +50,6 @@ class ResearchRetrievalTests(unittest.TestCase):
         results = search(self.root, "black hole accretion disk", limit=5)
         self.assertEqual(results[0]["source"]["source_id"], "S-1")
         self.assertIn("accretion", results[0]["matched_terms"])
-        self.assertEqual(results[0]["source"]["source_id"], "S-1")
 
     def test_filters_apply_before_ranking(self):
         results = search(self.root, "light", source_type="review")
