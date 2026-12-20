@@ -43,6 +43,9 @@ def check_pack(root: Path) -> dict:
     if instructions.is_file():
         text = instructions.read_text(encoding="utf-8")
         for rel in by_path:
+            # The instruction file cannot meaningfully reference itself.
+            if Path(rel) == Path("ASTRA_PROJECT_INSTRUCTIONS_FA.md"):
+                continue
             name = Path(rel).name
             if name not in text:
                 findings.append(f"Project instructions do not reference manifest file: {name}")
