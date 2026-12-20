@@ -86,7 +86,9 @@ def check_pack(root: Path) -> dict:
     except (OSError, UnicodeError) as exc:
         installed_version = ""
         findings.append(f"Cannot read root VERSION file: {exc}")
-    if installed_version and not SEMVER_RE.fullmatch(installed_version):
+    if not installed_version:
+        findings.append("Root VERSION file is empty")
+    elif not SEMVER_RE.fullmatch(installed_version):
         findings.append("Root VERSION must contain exactly one semantic version")
     elif isinstance(astra_version, str) and installed_version != astra_version:
         findings.append(
