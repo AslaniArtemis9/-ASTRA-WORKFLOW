@@ -1,4 +1,10 @@
-## 1.5.0 — Offline research identifier audit (development)
+## 1.4.1 — BM25 field normalization and input validation (development)
+- Correct BM25 length normalization to use an independent average length for each searchable field.
+- Validate workspace JSON shapes and claim references before indexing.
+- Reject boolean and non-integer result limits and validate BM25 parameters.
+- Add regression tests for expected field-normalization mathematics and malformed workspaces.
+
+## 1.5.0 — Offline research identifier audit (merged)
 - Add offline DOI/URL structural inspection and canonicalization for research source records.
 - Reject unsupported URL schemes, embedded credentials, local/internal hostnames, and non-public IP addresses.
 - Distinguish missing identifiers from malformed identifiers.
