@@ -20,6 +20,8 @@ ASTRA does not alter an AI model's weights, hidden capabilities, or system permi
 | Module | Current capability |
 |---|---|
 | Research Engine (v0.4) | Register sources and claims, validate references, generate Markdown reports, and track metadata completeness. |
+| Research retrieval (milestones 1.4.0–1.4.2) | Offline field-weighted BM25 search, source/verification filters, independent field-length normalization, and a labeled retrieval benchmark with P@k, R@k, MAP, and MRR. The benchmark fixture is synthetic and small; this is not semantic embedding retrieval. |
+| Research identifier audit (milestone 1.5.0) | Offline DOI/URL syntax checks and DOI normalization. It does not resolve identifiers, check live availability, or establish scientific credibility. |
 | Reasoning Engine (v0.5) | Validate decision cases, normalize criterion weights, score alternatives, account for maximize/minimize criteria, flag high-impact assumptions, and run weight-sensitivity scenarios. |
 | Engineering Engine (v0.6) | Register projects, issues, and changes; validate record structure, unique identifiers, and project references; generate Markdown engineering reports. |
 | Workflow Orchestrator (v0.7) | Run ordered, allow-listed operations across Research, Reasoning, Engineering, and Memory; validate manifests and paths; record per-step status, duration, failures, and output artifacts. |
@@ -66,6 +68,18 @@ python TOOLS/research_cli.py add-source --workspace ./astra_workspace --input so
 python TOOLS/research_cli.py add-claim --workspace ./astra_workspace --input claim.json
 python TOOLS/research_cli.py report --workspace ./astra_workspace --output research-report.md
 ```
+
+### Research retrieval and identifier audit
+
+Search the local source registry and its linked claims with weighted BM25, then evaluate rankings against an explicitly labeled dataset:
+
+```bash
+python TOOLS/research_retrieval.py --workspace ./astra_workspace --query "black hole accretion" --limit 5
+python TOOLS/research_retrieval_benchmark.py --workspace EXAMPLES/research_benchmark_workspace --dataset EXAMPLES/research_retrieval_benchmark.json --k 1
+python TOOLS/research_source_audit.py --workspace ./astra_workspace
+```
+
+Retrieval is lexical rather than embedding-based semantic search. Benchmark metrics depend on the quality of the supplied relevance labels; the repository fixture is synthetic and intended only for regression testing. DOI/URL auditing is offline syntax validation, not live resolution or scientific source verification.
 
 ### Reasoning Engine
 
