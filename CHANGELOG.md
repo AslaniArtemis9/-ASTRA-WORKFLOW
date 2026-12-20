@@ -15,24 +15,24 @@
 - Add a machine-readable manifest for the authoritative ChatGPT Project reference files.
 - Add governance rules for pack versioning, precedence, updates, and session handoff.
 - Add a local Project Pack Doctor to validate manifest structure, paths, versions, required files, and UTF-8 readability.
-- Add cross-document consistency checks and CI validation.
+- Add unit tests and CI validation for the reference pack.
 - Clarify that repository validation does not inspect or synchronize files already uploaded to a ChatGPT Project.
 
 ## 1.2.1 — MCP discovery and metadata compliance (merged)
-- Implement the required server/discover RPC for the 2026-07-28 stateless protocol.
+- Implement the required `server/discover` RPC for the 2026-07-28 stateless protocol.
 - Advertise supported protocol versions and the tools capability; include cache hints and server identity metadata.
 - Stamp server identity metadata on tool, ping, discovery, and error responses.
 - Add regression tests for discovery metadata and update the API contract and Doctor documentation.
 - Reject client notifications unsupported by the current Streamable HTTP core protocol.
-- Merged into main; post-merge CI succeeded.
+- Merged into `main`; post-merge CI succeeded. The PR validation reported 79 tests passing on Python 3.11 and 3.12.
 
 ## 1.2.0 — MCP Streamable HTTP bridge (merged)
-- Add a stateless /mcp endpoint using MCP protocol version 2026-07-28 alongside the existing REST API.
+- Add a stateless `/mcp` endpoint using MCP protocol version `2026-07-28` alongside the existing REST API.
 - Expose three tools: service health, workflow validation, and allow-listed workflow execution.
 - Require bearer authentication, validate MCP protocol and method/name headers against the JSON-RPC body, and reject untrusted browser origins.
 - Mark workflow execution as a modifying/destructive tool; expose read-only hints for health and validation.
 - Extend host adapter tests and Doctor/CI coverage for the MCP contract.
-- Merged into main; deployment and destination-client verification remain external operational tasks.
+- Merged into `main`; deployment and destination-client verification remain external operational tasks.
 
 ## 1.1.0 — Hosted execution adapter (merged)
 - Add bearer-authenticated HTTP endpoints for health, workflow validation, and allow-listed workflow execution.
@@ -40,7 +40,7 @@
 - Add request, step, upload, and artifact limits; isolate uploaded JSON inputs in temporary request directories.
 - Preserve a private persistent workspace and serialize runs to avoid concurrent access conflicts.
 - Add an OpenAPI 3.1 contract, Persian setup/security documentation, and HTTP integration tests.
-- Merged into main; source code does not deploy itself or connect ChatGPT automatically.
+- Merged into `main`; source code does not deploy itself or connect ChatGPT automatically.
 
 # Changelog
 
@@ -50,7 +50,7 @@
 - Add Doctor diagnostics for Python runtime, required files, module imports, workflow manifest, and initialized stores.
 - Add Persian getting-started guide and ChatGPT Project integration boundaries.
 - Add generated-data ignore rules and final regression checks.
-- CI validated reasoning input, the four-engine integration workflow, Quality Gate audit, and Doctor on Python 3.11 and 3.12.
+- CI validated 55 unit tests, reasoning input validation, the four-engine integration workflow, Quality Gate audit, and Doctor on Python 3.11 and 3.12.
 
 ## 0.9.0
 - Add deterministic workflow execution audits and CI quality gate.
