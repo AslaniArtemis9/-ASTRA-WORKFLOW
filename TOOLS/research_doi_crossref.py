@@ -322,13 +322,22 @@ def lookup_doi(
 
     message = works_result["message"]
     returned_doi = message.get("DOI")
-    if not isinstance(returned_doi, str) or returned_doi.strip().lower() != doi.lower():
+    if not isinstance(returned_doi, str) or not returned_doi.strip():
+        return _report(
+            normalized,
+            "works_lookup_invalid_response_shape",
+            doi=doi,
+            network_requests=2,
+            notes=["Crossref work response did not include a non-empty DOI field."],
+        )
+    if returned_doi.strip().lower() != doi.lower():
         return _report(
             normalized,
             "doi_record_mismatch",
             doi=doi,
             network_requests=2,
             returned_doi=returned_doi,
+            notes=["The DOI in the Crossref response does not match the requested DOI."],
         )
 
     return _report(
