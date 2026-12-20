@@ -1,40 +1,15 @@
 {
   "schema_version": "1.0",
-  "pack_version": "1.1.0",
-  "astra_version": "1.2.1",
+  "pack_version": "1.2.0",
+  "astra_version": "1.5.0",
   "language": "fa",
   "description": "Authoritative reference files for operating ASTRA through a ChatGPT Project.",
   "files": [
-    {
-      "id": "project-instructions",
-      "path": "ASTRA_PROJECT_INSTRUCTIONS_FA.md",
-      "role": "Project-level operating instructions and mandatory workflow rules.",
-      "required": true
-    },
-    {
-      "id": "handbook",
-      "path": "CHATGPT_PROJECT/ASTRA_PROJECT_HANDBOOK_FA.md",
-      "role": "Architecture, operating cycle, evidence, decision, memory, security, and delivery contracts.",
-      "required": true
-    },
-    {
-      "id": "capability-register",
-      "path": "CHATGPT_PROJECT/ASTRA_CAPABILITY_REGISTER_FA.md",
-      "role": "Verified capability states, execution requirements, and limitations.",
-      "required": true
-    },
-    {
-      "id": "session-handoff",
-      "path": "CHATGPT_PROJECT/ASTRA_SESSION_HANDOFF_TEMPLATE_FA.md",
-      "role": "Session record and continuity template.",
-      "required": true
-    },
-    {
-      "id": "governance",
-      "path": "CHATGPT_PROJECT/ASTRA_REFERENCE_GOVERNANCE_FA.md",
-      "role": "Rules for versioning, updating, validating, and loading the reference pack.",
-      "required": true
-    }
+    {"id":"project-instructions","path":"ASTRA_PROJECT_INSTRUCTIONS_FA.md","role":"Project-level operating instructions and mandatory workflow rules.","required":true},
+    {"id":"handbook","path":"CHATGPT_PROJECT/ASTRA_PROJECT_HANDBOOK_FA.md","role":"Architecture, operating cycle, evidence, decision, memory, security, and delivery contracts.","required":true},
+    {"id":"capability-register","path":"CHATGPT_PROJECT/ASTRA_CAPABILITY_REGISTER_FA.md","role":"Verified capability states, execution requirements, and limitations.","required":true},
+    {"id":"session-handoff","path":"CHATGPT_PROJECT/ASTRA_SESSION_HANDOFF_TEMPLATE_FA.md","role":"Session record and continuity template.","required":true},
+    {"id":"governance","path":"CHATGPT_PROJECT/ASTRA_REFERENCE_GOVERNANCE_FA.md","role":"Rules for versioning, updating, validating, and loading the reference pack.","required":true}
   ],
   "precedence": [
     "Safety, privacy, law, and verified external constraints",
