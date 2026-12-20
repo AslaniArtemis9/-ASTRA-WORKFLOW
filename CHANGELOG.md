@@ -1,3 +1,9 @@
+## Reference pack 1.3.1 — current repository state and CI evidence
+- Refresh the capability register baseline through PR #32 and main commit `d461724c75cc184011830114a9b5ec37c3843d64`.
+- Record successful post-merge CI run `50669622502` on Python 3.11 and 3.12.
+- Align the manifest, handbook, capability register, governance document, and Project guide to reference pack 1.3.1 while keeping software VERSION 1.2.1.
+- Preserve the Project-file workflow as the primary ChatGPT usage path; no live deployment or direct ChatGPT connection is implied.
+
 ## Reference pack 1.3.0 — Crossref capability synchronization (in main; manual Project update pending)
 - Refresh the capability register against the main repository state after PR #23.
 - Record the optional Crossref DOI metadata lookup with its fixed-host, bounded-request, and scientific-validity limitations.
