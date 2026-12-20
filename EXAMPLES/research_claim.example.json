@@ -1,0 +1,8 @@
+{
+  "claim_id": "CLM-DEMO-01",
+  "statement": "A test claim is linked to its declared source record.",
+  "confidence": "medium",
+  "supporting_sources": ["SRC-DEMO-01"],
+  "contradicting_sources": [],
+  "rationale": "Synthetic integration-test assertion; not a scientific conclusion."
+}
