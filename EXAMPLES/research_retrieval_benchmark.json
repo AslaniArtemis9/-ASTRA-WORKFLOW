@@ -1,0 +1,34 @@
+{
+  "dataset_version": "1.0.0",
+  "purpose": "Synthetic smoke-test corpus for lexical retrieval regression; not scientific evidence or a general benchmark.",
+  "cases": [
+    {
+      "case_id": "black-hole-accretion",
+      "query": "black hole accretion",
+      "relevant_source_ids": [
+        "S-BH"
+      ]
+    },
+    {
+      "case_id": "photosynthesis",
+      "query": "photosynthesis chlorophyll",
+      "relevant_source_ids": [
+        "S-PL"
+      ]
+    },
+    {
+      "case_id": "quantum-photon",
+      "query": "quantum entanglement photon",
+      "relevant_source_ids": [
+        "S-QE"
+      ]
+    },
+    {
+      "case_id": "persian-black-hole",
+      "query": "سیاه چاله افق رویداد",
+      "relevant_source_ids": [
+        "S-FA"
+      ]
+    }
+  ]
+}
