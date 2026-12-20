@@ -324,5 +324,74 @@ class HostedAdapterTests(unittest.TestCase):
         self.assertIn("content type", body["error"])
 
 
+    def raw_request(self, route, raw_body, *, headers=None, token=TOKEN):
+        request_headers = {"Content-Type": "application/json"}
+        if token is not None:
+            request_headers["Authorization"] = f"Bearer {token}"
+        if headers:
+            request_headers.update(headers)
+        req = Request(
+            self.base_url + route,
+            data=raw_body,
+            headers=request_headers,
+            method="POST",
+        )
+        try:
+            with urlopen(req, timeout=3) as response:
+                raw = response.read().decode("utf-8")
+                return response.status, json.loads(raw) if raw else {}
+        except HTTPError as exc:
+            raw = exc.read().decode("utf-8")
+            return exc.code, json.loads(raw) if raw else {}
+
+    def test_http_rejects_malformed_json_body(self):
+        status, body = self.raw_request("/v1/workflows/validate", b'{"manifest":')
+        self.assertEqual(status, 400)
+        self.assertIn("valid UTF-8 JSON", body["error"])
+
+    def test_http_rejects_non_object_json_root(self):
+        status, body = self.raw_request("/v1/workflows/validate", b'["not", "an", "object"]')
+        self.assertEqual(status, 400)
+        self.assertEqual(body["error"], "request body must be a JSON object")
+
+    def test_http_rejects_request_body_over_configured_limit(self):
+        limited_workspace = self.workspace.parent / "limited-workspace"
+        limited_server = make_server(
+            "127.0.0.1",
+            0,
+            AdapterConfig(TOKEN, limited_workspace, max_request_bytes=1024),
+        )
+        limited_thread = threading.Thread(target=limited_server.serve_forever, daemon=True)
+        limited_thread.start()
+        try:
+            req = Request(
+                f"http://127.0.0.1:{limited_server.server_address[1]}/v1/workflows/validate",
+                data=b" " * 1025,
+                headers={
+                    "Authorization": f"Bearer {TOKEN}",
+                    "Content-Type": "application/json",
+                },
+                method="POST",
+            )
+            try:
+                with urlopen(req, timeout=3) as response:
+                    self.fail(f"Expected HTTP 413, got {response.status}")
+            except HTTPError as exc:
+                self.assertEqual(exc.code, 413)
+                body = json.loads(exc.read().decode("utf-8"))
+                self.assertIn("size limit", body["error"])
+        finally:
+            limited_server.shutdown()
+            limited_server.server_close()
+            limited_thread.join(timeout=2)
+
+    def test_health_response_has_safe_cache_and_content_headers(self):
+        with urlopen(self.base_url + "/health", timeout=3) as response:
+            self.assertEqual(response.headers.get("Cache-Control"), "no-store")
+            self.assertEqual(response.headers.get("X-Content-Type-Options"), "nosniff")
+            self.assertIn("application/json", response.headers.get("Content-Type", ""))
+
+
+
 if __name__ == "__main__":
     unittest.main()
