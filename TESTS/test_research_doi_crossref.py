@@ -77,6 +77,8 @@ class ResearchCrossrefTests(unittest.TestCase):
         report = lookup_doi(DOI, opener=opener)
 
         self.assertEqual(report["status"], "crossref_record_found")
+        self.assertEqual(report["metadata_api_provider"], "Crossref REST API")
+        self.assertNotIn("registry", report)
         self.assertEqual(report["network_requests"], 2)
         self.assertEqual(report["agency"]["id"], "crossref")
         self.assertEqual(report["metadata"]["title"], ["A sample scholarly work"])
@@ -105,6 +107,7 @@ class ResearchCrossrefTests(unittest.TestCase):
         report = lookup_doi(DOI, opener=opener)
         self.assertEqual(report["status"], "registered_with_other_agency")
         self.assertEqual(report["agency"]["id"], "datacite")
+        self.assertEqual(report["metadata_api_provider"], "Crossref REST API")
         self.assertEqual(report["network_requests"], 1)
         self.assertEqual(len(opener.requests), 1)
 

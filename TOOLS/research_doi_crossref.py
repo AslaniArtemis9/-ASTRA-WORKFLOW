@@ -190,7 +190,7 @@ def _report(identifier, status, **extra):
         "checked_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "identifier": identifier,
         "status": status,
-        "registry": "Crossref",
+        "metadata_api_provider": "Crossref REST API",
         "verification_scope": "crossref_registry_metadata_only",
         "scientific_validity_checked": False,
         "source_quality_checked": False,
