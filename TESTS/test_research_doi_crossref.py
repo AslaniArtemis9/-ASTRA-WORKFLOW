@@ -1,8 +1,10 @@
+import contextlib
+import io
 import json
 import unittest
 import urllib.error
 
-from TOOLS.research_doi_crossref import lookup_doi
+from TOOLS.research_doi_crossref import _NoRedirectHandler, lookup_doi, main
 
 
 DOI = "10.1000/xyz123"
@@ -190,6 +192,40 @@ class ResearchCrossrefTests(unittest.TestCase):
         ])
         report = lookup_doi(DOI, opener=opener)
         self.assertEqual(report["status"], "doi_record_mismatch")
+
+    def test_redirect_handler_refuses_redirect_target(self):
+        handler = _NoRedirectHandler()
+        self.assertIsNone(
+            handler.redirect_request(
+                None,
+                None,
+                302,
+                "Found",
+                {"Location": "http://127.0.0.1/private"},
+                "http://127.0.0.1/private",
+            )
+        )
+
+    def test_invalid_agency_and_work_response_shapes_are_rejected(self):
+        opener = FakeOpener([FakeResponse(json_bytes({"unexpected": {}}))])
+        report = lookup_doi(DOI, opener=opener)
+        self.assertEqual(report["status"], "invalid_agency_response")
+
+        opener = FakeOpener([
+            agency_response(),
+            FakeResponse(json_bytes({"unexpected": "payload"})),
+        ])
+        report = lookup_doi(DOI, opener=opener)
+        self.assertEqual(report["status"], "works_lookup_invalid_response_shape")
+
+    def test_cli_invalid_identifier_is_offline_and_emits_json(self):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            code = main(["--doi", "not-a-valid-doi"])
+        self.assertEqual(code, 2)
+        payload = json.loads(output.getvalue())
+        self.assertEqual(payload["status"], "invalid_identifier")
+        self.assertEqual(payload["network_requests"], 0)
 
     def test_request_limits_are_validated(self):
         for timeout in (0, 0.1, 31, True):
