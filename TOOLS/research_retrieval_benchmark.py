@@ -10,7 +10,10 @@ import math
 import sys
 from pathlib import Path
 
-from TOOLS.research_retrieval import search, source_documents
+if __package__:
+    from .research_retrieval import search, source_documents
+else:  # Direct script execution places TOOLS/ on sys.path.
+    from research_retrieval import search, source_documents
 
 
 def _validate_k(k):
