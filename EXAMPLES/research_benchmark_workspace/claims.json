@@ -1,20 +1,18 @@
-{
-  "claims": [
-    {
-      "claim_id": "C-BH",
-      "statement": "Accretion disk matter can emit high-energy radiation near a black hole."
-    },
-    {
-      "claim_id": "C-PL",
-      "statement": "Chlorophyll absorbs light used in photosynthesis."
-    },
-    {
-      "claim_id": "C-QE",
-      "statement": "Entangled photons can exhibit correlated measurement outcomes."
-    },
-    {
-      "claim_id": "C-FA",
-      "statement": "افق رویداد مرز علّی سیاه چاله است."
-    }
-  ]
-}
+[
+  {
+    "claim_id": "C-BH",
+    "statement": "Accretion disk matter can emit high-energy radiation near a black hole."
+  },
+  {
+    "claim_id": "C-PL",
+    "statement": "Chlorophyll absorbs light used in photosynthesis."
+  },
+  {
+    "claim_id": "C-QE",
+    "statement": "Entangled photons can exhibit correlated measurement outcomes."
+  },
+  {
+    "claim_id": "C-FA",
+    "statement": "افق رویداد مرز علّی سیاه چاله است."
+  }
+]
