@@ -221,10 +221,16 @@ def _origin_allowed(origin: str | None, allowed_origins: frozenset[str]) -> bool
         return True
     if origin in allowed_origins:
         return True
-    parsed = urlsplit(origin)
+    try:
+        parsed = urlsplit(origin)
+        hostname = parsed.hostname
+    except ValueError:
+        # Malformed Origin values (for example, an unterminated IPv6 literal)
+        # must be rejected as an untrusted origin, not escape the request handler.
+        return False
     return (
         parsed.scheme == "http"
-        and parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+        and hostname in {"localhost", "127.0.0.1", "::1"}
         and parsed.username is None
         and parsed.password is None
         and parsed.path in {"", "/"}
