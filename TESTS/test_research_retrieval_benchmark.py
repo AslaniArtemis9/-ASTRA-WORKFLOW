@@ -146,7 +146,7 @@ class RetrievalBenchmarkTests(unittest.TestCase):
         dataset = {
             "cases": [{
                 "case_id": "miss",
-                "query": "a term not present in the corpus",
+                "query": "zzqnonexistentterm",
                 "relevant_source_ids": ["S-A"],
             }]
         }
