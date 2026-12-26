@@ -12,6 +12,7 @@ import logging
 import os
 import shutil
 import threading
+import time
 import uuid
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -44,12 +45,22 @@ class AdapterConfig:
     workspace_root: Path
     max_request_bytes: int = 1024 * 1024
     allowed_origins: frozenset[str] = frozenset()
+    max_connections: int = 32
+    request_timeout_seconds: float = 10.0
+    rate_limit_requests: int = 120
+    rate_limit_window_seconds: int = 60
 
     def __post_init__(self) -> None:
         if not isinstance(self.token, str) or len(self.token) < 32:
             raise ValueError("ASTRA API token must contain at least 32 characters")
         if self.max_request_bytes < 1024:
             raise ValueError("max_request_bytes must be at least 1024")
+        if self.max_connections < 1:
+            raise ValueError("max_connections must be at least 1")
+        if self.request_timeout_seconds <= 0:
+            raise ValueError("request_timeout_seconds must be positive")
+        if self.rate_limit_requests < 1 or self.rate_limit_window_seconds < 1:
+            raise ValueError("rate limit values must be positive")
         object.__setattr__(self, "workspace_root", Path(self.workspace_root).expanduser().resolve())
 
 
@@ -316,14 +327,84 @@ def _execute_workflow_payload(
         shutil.rmtree(request_dir, ignore_errors=True)
         run_lock.release()
 
+class _BoundedThreadingHTTPServer(ThreadingHTTPServer):
+    """Threaded server with a hard cap on active client connections."""
+
+    daemon_threads = True
+    block_on_close = False
+
+    def __init__(self, address, handler, *, max_connections: int, request_timeout_seconds: float):
+        self._connection_slots = threading.BoundedSemaphore(max_connections)
+        self._request_timeout_seconds = request_timeout_seconds
+        super().__init__(address, handler)
+
+    def get_request(self):
+        request, client_address = super().get_request()
+        request.settimeout(self._request_timeout_seconds)
+        return request, client_address
+
+    def process_request(self, request, client_address):
+        if not self._connection_slots.acquire(blocking=False):
+            try:
+                request.sendall(
+                    b"HTTP/1.1 503 Service Unavailable\r\n"
+                    b"Connection: close\r\nContent-Length: 0\r\n\r\n"
+                )
+            except OSError:
+                pass
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except Exception:
+            self._connection_slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._connection_slots.release()
+
+
 def make_server(host: str, port: int, config: AdapterConfig) -> ThreadingHTTPServer:
-    """Create an adapter server; tests may bind it to an ephemeral localhost port."""
+    """Create a resource-bounded adapter server; tests may bind it to localhost."""
     config.workspace_root.mkdir(parents=True, exist_ok=True)
     run_lock = threading.Lock()
+    rate_lock = threading.Lock()
+    rate_buckets: dict[str, tuple[float, int]] = {}
 
     class ASTRARequestHandler(BaseHTTPRequestHandler):
         server_version = "ASTRA"
         sys_version = ""
+
+        def _rate_limited(self) -> bool:
+            now = time.monotonic()
+            client_ip = str(self.client_address[0])
+            with rate_lock:
+                bucket = rate_buckets.get(client_ip)
+                if bucket is None or now - bucket[0] >= config.rate_limit_window_seconds:
+                    if len(rate_buckets) >= 1024:
+                        expired = [key for key, value in rate_buckets.items()
+                                   if now - value[0] >= config.rate_limit_window_seconds]
+                        for key in expired:
+                            rate_buckets.pop(key, None)
+                        if len(rate_buckets) >= 1024 and client_ip not in rate_buckets:
+                            return True
+                    rate_buckets[client_ip] = (now, 1)
+                    return False
+                started, count = bucket
+                if count >= config.rate_limit_requests:
+                    return True
+                rate_buckets[client_ip] = (started, count + 1)
+                return False
+
+        def _reject_if_rate_limited(self) -> bool:
+            if not self._rate_limited():
+                return False
+            self.close_connection = True
+            self._send_json(429, {"error": "request rate limit exceeded"})
+            return True
 
         def log_message(self, format_string: str, *args: Any) -> None:
             # Request headers and bodies are deliberately never logged.
@@ -336,6 +417,8 @@ def make_server(host: str, port: int, config: AdapterConfig) -> ThreadingHTTPSer
             self.send_header("Content-Length", str(len(raw)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
+            if status == 429:
+                self.send_header("Retry-After", str(config.rate_limit_window_seconds))
             self.end_headers()
             self.wfile.write(raw)
 
@@ -366,6 +449,10 @@ def make_server(host: str, port: int, config: AdapterConfig) -> ThreadingHTTPSer
                     self._send_json(400, {"error": "incomplete request body"})
                     return None
                 payload = json.loads(raw.decode("utf-8"))
+            except TimeoutError:
+                self.close_connection = True
+                self._send_json(408, {"error": "request body read timed out"})
+                return None
             except (UnicodeDecodeError, json.JSONDecodeError):
                 self._send_json(400, {"error": "request body must be valid UTF-8 JSON"})
                 return None
@@ -375,6 +462,8 @@ def make_server(host: str, port: int, config: AdapterConfig) -> ThreadingHTTPSer
             return payload
 
         def do_GET(self) -> None:
+            if self._reject_if_rate_limited():
+                return
             route = urlsplit(self.path).path
             if route == "/mcp":
                 self._send_json(405, {"error": "MCP Streamable HTTP supports POST on /mcp"})
@@ -549,6 +638,8 @@ def make_server(host: str, port: int, config: AdapterConfig) -> ThreadingHTTPSer
                 ))
 
         def do_POST(self) -> None:
+            if self._reject_if_rate_limited():
+                return
             route = urlsplit(self.path).path
             if route == "/mcp":
                 if not self._authorized():
@@ -665,9 +756,12 @@ def make_server(host: str, port: int, config: AdapterConfig) -> ThreadingHTTPSer
                 shutil.rmtree(request_dir, ignore_errors=True)
                 run_lock.release()
 
-    server = ThreadingHTTPServer((host, port), ASTRARequestHandler)
-    server.daemon_threads = True
-    return server
+    return _BoundedThreadingHTTPServer(
+        (host, port),
+        ASTRARequestHandler,
+        max_connections=config.max_connections,
+        request_timeout_seconds=config.request_timeout_seconds,
+    )
 
 
 def main() -> int:
@@ -682,6 +776,10 @@ def main() -> int:
             )),
             max_request_bytes=int(os.environ.get("ASTRA_MAX_REQUEST_BYTES", str(1024 * 1024))),
             allowed_origins=frozenset(item.strip() for item in os.environ.get("ASTRA_ALLOWED_ORIGINS", "").split(",") if item.strip()),
+            max_connections=int(os.environ.get("ASTRA_MAX_CONNECTIONS", "32")),
+            request_timeout_seconds=float(os.environ.get("ASTRA_REQUEST_TIMEOUT_SECONDS", "10")),
+            rate_limit_requests=int(os.environ.get("ASTRA_RATE_LIMIT_REQUESTS", "120")),
+            rate_limit_window_seconds=int(os.environ.get("ASTRA_RATE_LIMIT_WINDOW_SECONDS", "60")),
         )
         host = os.environ.get("ASTRA_HOST_BIND", "127.0.0.1")
         port = int(os.environ.get("ASTRA_HOST_PORT", "8787"))
