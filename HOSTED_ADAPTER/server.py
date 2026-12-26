@@ -403,7 +403,6 @@ def make_server(host: str, port: int, config: AdapterConfig) -> ThreadingHTTPSer
             if not self._rate_limited():
                 return False
             self.close_connection = True
-            self.send_header if False else None
             self._send_json(429, {"error": "request rate limit exceeded"})
             return True
 
