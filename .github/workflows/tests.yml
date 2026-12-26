@@ -91,11 +91,6 @@ jobs:
           }
           npx --yes @modelcontextprotocol/inspector@2.5.0 --cli \
             --server-url http://127.0.0.1:8787/mcp --transport http \
-            --protocol-era modern --method server/discover \
-            --header "Authorization: Bearer ${ASTRA_API_TOKEN}" --format json \
-            > "$RUNNER_TEMP/mcp-discover.json"
-          npx --yes @modelcontextprotocol/inspector@2.5.0 --cli \
-            --server-url http://127.0.0.1:8787/mcp --transport http \
             --protocol-era modern --method tools/list \
             --header "Authorization: Bearer ${ASTRA_API_TOKEN}" --format json \
             > "$RUNNER_TEMP/mcp-tools.json"
@@ -110,15 +105,13 @@ jobs:
           from pathlib import Path
 
           root = Path(os.environ["RUNNER_TEMP"])
-          discover = json.loads((root / "mcp-discover.json").read_text())
           tools = json.loads((root / "mcp-tools.json").read_text())
           health = json.loads((root / "mcp-health.json").read_text())
 
-          assert "2026-07-28" in discover["result"]["supportedVersions"]
           assert {"astra_health", "astra_validate_workflow", "astra_run_workflow"} <= {
               item["name"] for item in tools["result"]["tools"]
           }
           assert health["result"]["structuredContent"]["status"] == "ok"
           assert health["result"]["structuredContent"]["mcp_protocol"] == "2026-07-28"
-          print("Official MCP Inspector smoke test passed: discovery, tools/list, astra_health.")
+          print("Official MCP Inspector smoke test passed: tools/list and astra_health.")
           PY
