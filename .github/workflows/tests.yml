@@ -89,12 +89,12 @@ jobs:
             cat "$RUNNER_TEMP/astra-mcp-server.log"
             exit 1
           }
-          npx --yes @modelcontextprotocol/inspector@2.5.0 --cli \
+          npx --yes @modelcontextprotocol/inspector@2.17.0 --cli \
             --server-url http://127.0.0.1:8787/mcp --transport http \
             --protocol-era modern --method tools/list \
             --header "Authorization: Bearer ${ASTRA_API_TOKEN}" --format json \
             > "$RUNNER_TEMP/mcp-tools.json"
-          npx --yes @modelcontextprotocol/inspector@2.5.0 --cli \
+          npx --yes @modelcontextprotocol/inspector@2.17.0 --cli \
             --server-url http://127.0.0.1:8787/mcp --transport http \
             --protocol-era modern --method tools/call --tool-name astra_health \
             --tool-args-json '{}' --header "Authorization: Bearer ${ASTRA_API_TOKEN}" \
