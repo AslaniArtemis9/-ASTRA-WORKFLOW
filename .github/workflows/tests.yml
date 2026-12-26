@@ -50,7 +50,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: astra-ci-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          name: astra-ci-evidence-${{ matrix.python-version }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             EXAMPLES/workflow-run.json
             EXAMPLES/quality-report.md
