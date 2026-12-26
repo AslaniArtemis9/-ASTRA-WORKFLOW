@@ -1,6 +1,8 @@
 import json
+import socket
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 from urllib.error import HTTPError
@@ -396,6 +398,84 @@ class HostedAdapterTests(unittest.TestCase):
             self.assertEqual(response.headers.get("X-Content-Type-Options"), "nosniff")
             self.assertIn("application/json", response.headers.get("Content-Type", ""))
 
+
+    def test_rate_limit_returns_429_after_configured_budget(self):
+        limited = make_server(
+            "127.0.0.1", 0,
+            AdapterConfig(TOKEN, self.workspace.parent / "rate-workspace",
+                          rate_limit_requests=2, rate_limit_window_seconds=60),
+        )
+        thread = threading.Thread(target=limited.serve_forever, daemon=True)
+        thread.start()
+        base = f"http://127.0.0.1:{limited.server_address[1]}"
+        try:
+            for expected in (200, 200, 429):
+                try:
+                    with urlopen(base + "/health", timeout=2) as response:
+                        self.assertEqual(response.status, expected)
+                except HTTPError as exc:
+                    self.assertEqual(exc.code, expected)
+                    self.assertEqual(exc.headers.get("Retry-After"), "60")
+        finally:
+            limited.shutdown()
+            limited.server_close()
+            thread.join(timeout=2)
+
+    def test_slow_request_body_times_out(self):
+        timed = make_server(
+            "127.0.0.1", 0,
+            AdapterConfig(TOKEN, self.workspace.parent / "timeout-workspace",
+                          request_timeout_seconds=0.25),
+        )
+        thread = threading.Thread(target=timed.serve_forever, daemon=True)
+        thread.start()
+        client = socket.create_connection(("127.0.0.1", timed.server_address[1]), timeout=2)
+        client.settimeout(2)
+        try:
+            client.sendall(
+                b"POST /v1/workflows/validate HTTP/1.1\\r\\n"
+                b"Host: localhost\\r\\n"
+                b"Authorization: Bearer " + TOKEN.encode("ascii") + b"\\r\\n"
+                b"Content-Type: application/json\\r\\n"
+                b"Content-Length: 100\\r\\nConnection: close\\r\\n\\r\\n"
+                b"{"
+            )
+            response = b""
+            while True:
+                chunk = client.recv(4096)
+                if not chunk:
+                    break
+                response += chunk
+            self.assertIn(b"408 Request Timeout", response)
+            self.assertIn(b"request body read timed out", response)
+        finally:
+            client.close()
+            timed.shutdown()
+            timed.server_close()
+            thread.join(timeout=2)
+
+    def test_connection_limit_rejects_excess_connections(self):
+        limited = make_server(
+            "127.0.0.1", 0,
+            AdapterConfig(TOKEN, self.workspace.parent / "connection-workspace",
+                          max_connections=1, request_timeout_seconds=1),
+        )
+        thread = threading.Thread(target=limited.serve_forever, daemon=True)
+        thread.start()
+        first = socket.create_connection(("127.0.0.1", limited.server_address[1]), timeout=2)
+        second = None
+        try:
+            time.sleep(0.05)
+            second = socket.create_connection(("127.0.0.1", limited.server_address[1]), timeout=2)
+            response = second.recv(1024)
+            self.assertIn(b"503 Service Unavailable", response)
+        finally:
+            first.close()
+            if second is not None:
+                second.close()
+            limited.shutdown()
+            limited.server_close()
+            thread.join(timeout=2)
 
 
 if __name__ == "__main__":
