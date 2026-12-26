@@ -46,3 +46,15 @@ jobs:
         run: python TOOLS/project_pack_consistency.py
       - name: Run ASTRA installation doctor
         run: python TOOLS/doctor_cli.py --workspace EXAMPLES/astra_workspace
+      - name: Upload ASTRA workflow evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: astra-ci-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            EXAMPLES/workflow-run.json
+            EXAMPLES/quality-report.md
+            EXAMPLES/quality-result.json
+            EXAMPLES/astra_workspace/reports/
+          if-no-files-found: warn
+          retention-days: 14
