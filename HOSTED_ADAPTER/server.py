@@ -483,10 +483,15 @@ def make_server(host: str, port: int, config: AdapterConfig) -> ThreadingHTTPSer
             if raw_length is None or not raw_length.isdigit():
                 self._send_json(411, {"error": "content length is required"})
                 return None
-            length = int(raw_length)
-            if length > config.max_request_bytes:
+            normalized_length = raw_length.lstrip("0") or "0"
+            max_length = str(config.max_request_bytes)
+            if (
+                len(normalized_length) > len(max_length)
+                or (len(normalized_length) == len(max_length) and normalized_length > max_length)
+            ):
                 self._send_json(413, {"error": "request body exceeds the configured size limit"})
                 return None
+            length = int(normalized_length)
             try:
                 raw = self.rfile.read(length)
                 if len(raw) != length:
