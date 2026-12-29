@@ -250,6 +250,29 @@ def _origin_allowed(origin: str | None, allowed_origins: frozenset[str]) -> bool
     )
 
 
+def _create_request_directory(workspace_root: Path, request_id: str) -> Path:
+    """Create a private staging directory without following a request-root symlink."""
+    workspace = workspace_root.resolve()
+    request_root = workspace / REQUEST_DIRECTORY
+    try:
+        request_root.mkdir(mode=0o700, exist_ok=True)
+    except OSError as exc:
+        raise ValueError("request staging directory is unavailable") from exc
+    if request_root.is_symlink():
+        raise ValueError("request staging directory must not be a symlink")
+    resolved_root = request_root.resolve(strict=True)
+    if resolved_root.parent != workspace:
+        raise ValueError("request staging directory must remain inside the workspace")
+
+    request_dir = request_root / request_id
+    request_dir.mkdir(mode=0o700, exist_ok=False)
+    resolved_dir = request_dir.resolve(strict=True)
+    if resolved_dir.parent != resolved_root or request_root.resolve(strict=True) != resolved_root:
+        shutil.rmtree(request_dir, ignore_errors=True)
+        raise ValueError("request staging directory changed during creation")
+    return request_dir
+
+
 def _execute_workflow_payload(
     manifest: Any,
     files: Any,
@@ -296,7 +319,7 @@ def _execute_workflow_payload(
     request_id = uuid.uuid4().hex
     request_dir = config.workspace_root / REQUEST_DIRECTORY / request_id
     try:
-        request_dir.mkdir(parents=True, exist_ok=False)
+        request_dir = _create_request_directory(config.workspace_root, request_id)
         run_manifest = json.loads(json.dumps(manifest))
         for key, encoded in encoded_files.items():
             destination = request_dir.joinpath(*PurePosixPath(key).parts)
@@ -718,7 +741,7 @@ def make_server(host: str, port: int, config: AdapterConfig) -> ThreadingHTTPSer
             request_id = uuid.uuid4().hex
             request_dir = config.workspace_root / REQUEST_DIRECTORY / request_id
             try:
-                request_dir.mkdir(parents=True, exist_ok=False)
+                request_dir = _create_request_directory(config.workspace_root, request_id)
                 run_manifest = json.loads(json.dumps(manifest))
                 for key, encoded in encoded_files.items():
                     destination = request_dir.joinpath(*PurePosixPath(key).parts)
