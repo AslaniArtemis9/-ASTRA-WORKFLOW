@@ -426,12 +426,12 @@ class HostedAdapterTests(unittest.TestCase):
         client.settimeout(2)
         try:
             client.sendall(
-                b"POST /v1/workflows/validate HTTP/1.1\\r\\n"
-                b"Host: localhost\\r\\n"
-                b"Authorization: Bearer " + TOKEN.encode("ascii") + b"\\r\\n"
-                b"Content-Type: application/json\\r\\n"
-                b"Content-Length: " + (b"9" * 5000) + b"\\r\\n"
-                b"Connection: close\\r\\n\\r\\n"
+                b"POST /v1/workflows/validate HTTP/1.1\r\n"
+                b"Host: localhost\r\n"
+                b"Authorization: Bearer " + TOKEN.encode("ascii") + b"\r\n"
+                b"Content-Type: application/json\r\n"
+                b"Content-Length: " + (b"9" * 5000) + b"\r\n"
+                b"Connection: close\r\n\r\n"
             )
             response = b""
             while True:
