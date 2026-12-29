@@ -786,6 +786,10 @@ def make_server(host: str, port: int, config: AdapterConfig) -> ThreadingHTTPSer
                 })
             except Exception as exc:
                 LOGGER.error("workflow request %s failed before a report was returned: %s", request_id, type(exc).__name__)
+                # Complete staging cleanup before the client can observe the error response.
+                if request_dir is not None:
+                    shutil.rmtree(request_dir, ignore_errors=True)
+                    request_dir = None
                 self._send_json(500, {
                     "error": "internal workflow execution error",
                     "request_id": request_id,
