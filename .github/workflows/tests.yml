@@ -58,3 +58,60 @@ jobs:
             EXAMPLES/astra_workspace/reports/
           if-no-files-found: warn
           retention-days: 14
+
+  mcp-inspector-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.22.1"
+      - name: Start isolated ASTRA adapter
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ASTRA_API_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
+          export ASTRA_HOSTED_WORKSPACE="$RUNNER_TEMP/astra-mcp-workspace"
+          python HOSTED_ADAPTER/server.py > "$RUNNER_TEMP/astra-mcp-server.log" 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8787/health >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:8787/health >/dev/null || {
+            cat "$RUNNER_TEMP/astra-mcp-server.log"
+            exit 1
+          }
+          npx --yes @modelcontextprotocol/inspector@2.17.0 --cli \
+            --server-url http://127.0.0.1:8787/mcp --transport http \
+            --protocol-era modern --method tools/list \
+            --header "Authorization: Bearer ${ASTRA_API_TOKEN}" --format json \
+            > "$RUNNER_TEMP/mcp-tools.json"
+          npx --yes @modelcontextprotocol/inspector@2.17.0 --cli \
+            --server-url http://127.0.0.1:8787/mcp --transport http \
+            --protocol-era modern --method tools/call --tool-name astra_health \
+            --tool-args-json '{}' --header "Authorization: Bearer ${ASTRA_API_TOKEN}" \
+            --format json > "$RUNNER_TEMP/mcp-health.json"
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          root = Path(os.environ["RUNNER_TEMP"])
+          tools = json.loads((root / "mcp-tools.json").read_text())
+          health = json.loads((root / "mcp-health.json").read_text())
+
+          assert {"astra_health", "astra_validate_workflow", "astra_run_workflow"} <= {
+              item["name"] for item in tools["result"]["tools"]
+          }
+          assert health["result"]["structuredContent"]["status"] == "ok"
+          assert health["result"]["structuredContent"]["mcp_protocol"] == "2026-07-28"
+          print("Official MCP Inspector smoke test passed: tools/list and astra_health.")
+          PY
