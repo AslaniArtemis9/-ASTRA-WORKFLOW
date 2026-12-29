@@ -79,6 +79,16 @@ class HostedAdapterTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             AdapterConfig("too-short", self.workspace)
 
+    def test_request_timeout_rejects_nonfinite_and_out_of_range_values(self):
+        for timeout in (float("nan"), float("inf"), float("-inf"), 0, -1, 3600.01):
+            with self.subTest(timeout=timeout):
+                with self.assertRaises(ValueError):
+                    AdapterConfig(TOKEN, self.workspace, request_timeout_seconds=timeout)
+
+    def test_request_timeout_accepts_documented_upper_bound(self):
+        config = AdapterConfig(TOKEN, self.workspace, request_timeout_seconds=3600)
+        self.assertEqual(config.request_timeout_seconds, 3600)
+
     def test_short_additional_api_token_is_rejected(self):
         with self.assertRaises(ValueError):
             AdapterConfig(TOKEN, self.workspace, additional_tokens=("too-short",))

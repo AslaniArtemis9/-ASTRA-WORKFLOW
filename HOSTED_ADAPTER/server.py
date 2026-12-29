@@ -9,6 +9,7 @@ from __future__ import annotations
 import hmac
 import json
 import logging
+import math
 import os
 import shutil
 import threading
@@ -66,8 +67,13 @@ class AdapterConfig:
             raise ValueError("max_request_bytes must be at least 1024")
         if self.max_connections < 1:
             raise ValueError("max_connections must be at least 1")
-        if self.request_timeout_seconds <= 0:
-            raise ValueError("request_timeout_seconds must be positive")
+        if (
+            isinstance(self.request_timeout_seconds, bool)
+            or not isinstance(self.request_timeout_seconds, (int, float))
+            or not math.isfinite(self.request_timeout_seconds)
+            or not 0 < self.request_timeout_seconds <= 3600
+        ):
+            raise ValueError("request_timeout_seconds must be finite and between 0 and 3600 seconds")
         if self.rate_limit_requests < 1 or self.rate_limit_window_seconds < 1:
             raise ValueError("rate limit values must be positive")
         object.__setattr__(self, "workspace_root", Path(self.workspace_root).expanduser().resolve())
