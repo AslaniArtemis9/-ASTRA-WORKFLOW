@@ -477,6 +477,110 @@ class HostedAdapterTests(unittest.TestCase):
             limited.server_close()
             thread.join(timeout=2)
 
+    def test_server_recovers_after_request_body_timeout(self):
+        timed = make_server(
+            "127.0.0.1", 0,
+            AdapterConfig(TOKEN, self.workspace.parent / "timeout-recovery-workspace",
+                          request_timeout_seconds=0.25),
+        )
+        thread = threading.Thread(target=timed.serve_forever, daemon=True)
+        thread.start()
+        client = socket.create_connection(("127.0.0.1", timed.server_address[1]), timeout=2)
+        client.settimeout(2)
+        base = f"http://127.0.0.1:{timed.server_address[1]}"
+        try:
+            client.sendall(
+                b"POST /v1/workflows/validate HTTP/1.1\\r\\n"
+                b"Host: localhost\\r\\n"
+                b"Authorization: Bearer " + TOKEN.encode("ascii") + b"\\r\\n"
+                b"Content-Type: application/json\\r\\n"
+                b"Content-Length: 100\\r\\nConnection: close\\r\\n\\r\\n"
+                b"{"
+            )
+            response = b""
+            while True:
+                chunk = client.recv(4096)
+                if not chunk:
+                    break
+                response += chunk
+            self.assertIn(b"408 Request Timeout", response)
+        finally:
+            client.close()
+        try:
+            with urlopen(base + "/health", timeout=2) as response:
+                self.assertEqual(response.status, 200)
+                self.assertEqual(json.loads(response.read())["status"], "ok")
+        finally:
+            timed.shutdown()
+            timed.server_close()
+            thread.join(timeout=2)
+
+    def test_server_recovers_after_workflow_execution_exception(self):
+        from unittest.mock import patch
+        import HOSTED_ADAPTER.server as hosted_server
+
+        payload = {
+            "manifest": self.sample_manifest(),
+            "files": {"project.json": {
+                "project_id": "RECOVERY-PROJECT",
+                "name": "Recovery test",
+                "objective": "Verify cleanup after an execution exception",
+                "status": "active",
+            }},
+        }
+        with patch.object(hosted_server, "run_workflow", side_effect=RuntimeError("simulated failure")):
+            status, body = self.request("/v1/workflows/run", payload)
+        self.assertEqual(status, 500)
+        self.assertEqual(body["error"], "internal workflow execution error")
+        request_root = self.workspace / ".astra-requests"
+        self.assertTrue(request_root.exists())
+        self.assertEqual(list(request_root.iterdir()), [])
+
+        status, body = self.request("/v1/workflows/run", payload)
+        self.assertEqual(status, 200)
+        self.assertEqual(body["status"], "success")
+        self.assertEqual(list(request_root.iterdir()), [])
+
+    def test_concurrent_health_burst_leaves_server_responsive(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from urllib.error import HTTPError
+
+        stressed = make_server(
+            "127.0.0.1", 0,
+            AdapterConfig(
+                TOKEN,
+                self.workspace.parent / "load-workspace",
+                max_connections=8,
+                request_timeout_seconds=2,
+                rate_limit_requests=1000,
+                rate_limit_window_seconds=60,
+            ),
+        )
+        thread = threading.Thread(target=stressed.serve_forever, daemon=True)
+        thread.start()
+        base = f"http://127.0.0.1:{stressed.server_address[1]}"
+
+        def hit_health(_):
+            try:
+                with urlopen(base + "/health", timeout=4) as response:
+                    return response.status
+            except HTTPError as exc:
+                return exc.code
+
+        try:
+            with ThreadPoolExecutor(max_workers=32) as pool:
+                statuses = list(pool.map(hit_health, range(64)))
+            self.assertEqual(len(statuses), 64)
+            self.assertTrue(all(status in {200, 503} for status in statuses), statuses)
+            self.assertIn(200, statuses)
+            with urlopen(base + "/health", timeout=2) as response:
+                self.assertEqual(response.status, 200)
+                self.assertEqual(json.loads(response.read())["status"], "ok")
+        finally:
+            stressed.shutdown()
+            stressed.server_close()
+            thread.join(timeout=2)
+
 
 if __name__ == "__main__":
     unittest.main()
