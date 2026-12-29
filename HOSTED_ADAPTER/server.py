@@ -56,6 +56,8 @@ class AdapterConfig:
             raise ValueError("ASTRA API token must contain at least 32 characters")
         if not isinstance(self.additional_tokens, tuple):
             raise ValueError("additional API tokens must be provided as a tuple")
+        if len(self.additional_tokens) > 8:
+            raise ValueError("at most 8 additional ASTRA API tokens may be configured")
         if any(not isinstance(item, str) or len(item) < 32 for item in self.additional_tokens):
             raise ValueError("each additional ASTRA API token must contain at least 32 characters")
         if self.token in self.additional_tokens or len(set(self.additional_tokens)) != len(self.additional_tokens):
