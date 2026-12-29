@@ -1,3 +1,4 @@
+import concurrent.futures
 import json
 import socket
 import tempfile
@@ -476,6 +477,67 @@ class HostedAdapterTests(unittest.TestCase):
             limited.shutdown()
             limited.server_close()
             thread.join(timeout=2)
+
+
+    def test_bounded_concurrent_health_load_completes_without_unexpected_errors(self):
+        load_server = make_server(
+            "127.0.0.1",
+            0,
+            AdapterConfig(
+                TOKEN,
+                self.workspace.parent / "load-workspace",
+                max_connections=8,
+                request_timeout_seconds=3,
+                rate_limit_requests=256,
+                rate_limit_window_seconds=60,
+            ),
+        )
+        load_thread = threading.Thread(target=load_server.serve_forever, daemon=True)
+        load_thread.start()
+        base = f"http://127.0.0.1:{load_server.server_address[1]}"
+        worker_count = 32
+        request_count = 96
+        start_barrier = threading.Barrier(worker_count)
+
+        def fetch_health(_):
+            start_barrier.wait(timeout=5)
+            started = time.perf_counter()
+            try:
+                with urlopen(base + "/health", timeout=5) as response:
+                    status = response.status
+                    body = json.loads(response.read().decode("utf-8"))
+            except HTTPError as exc:
+                status = exc.code
+                body = {}
+            elapsed = time.perf_counter() - started
+            return status, body, elapsed
+
+        try:
+            started = time.perf_counter()
+            with concurrent.futures.ThreadPoolExecutor(max_workers=worker_count) as pool:
+                results = list(pool.map(fetch_health, range(request_count)))
+            total_elapsed = time.perf_counter() - started
+
+            statuses = [status for status, _, _ in results]
+            self.assertEqual(len(results), request_count)
+            self.assertTrue(set(statuses) <= {200, 503}, statuses)
+            self.assertGreaterEqual(statuses.count(200), 8)
+            for status, body, _ in results:
+                if status == 200:
+                    self.assertEqual(body.get("status"), "ok")
+            latencies = sorted(elapsed for _, _, elapsed in results)
+            p95 = latencies[int(0.95 * (len(latencies) - 1))]
+            print(
+                "Hosted adapter bounded-load smoke: "
+                f"requests={request_count}, workers={worker_count}, "
+                f"success={statuses.count(200)}, rejected_503={statuses.count(503)}, "
+                f"p95_seconds={p95:.4f}, total_seconds={total_elapsed:.4f}"
+            )
+        finally:
+            load_server.shutdown()
+            load_server.server_close()
+            load_thread.join(timeout=2)
+
 
 
 if __name__ == "__main__":
