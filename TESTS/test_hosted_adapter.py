@@ -421,6 +421,29 @@ class HostedAdapterTests(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertIn("valid UTF-8 JSON", body["error"])
 
+    def test_http_rejects_excessively_long_content_length_without_integer_parse_error(self):
+        client = socket.create_connection(("127.0.0.1", self.server.server_address[1]), timeout=2)
+        client.settimeout(2)
+        try:
+            client.sendall(
+                b"POST /v1/workflows/validate HTTP/1.1\\r\\n"
+                b"Host: localhost\\r\\n"
+                b"Authorization: Bearer " + TOKEN.encode("ascii") + b"\\r\\n"
+                b"Content-Type: application/json\\r\\n"
+                b"Content-Length: " + (b"9" * 5000) + b"\\r\\n"
+                b"Connection: close\\r\\n\\r\\n"
+            )
+            response = b""
+            while True:
+                chunk = client.recv(4096)
+                if not chunk:
+                    break
+                response += chunk
+            self.assertIn(b"413 Request Entity Too Large", response)
+            self.assertIn(b"request body exceeds the configured size limit", response)
+        finally:
+            client.close()
+
     def test_http_rejects_non_object_json_root(self):
         status, body = self.raw_request("/v1/workflows/validate", b'["not", "an", "object"]')
         self.assertEqual(status, 400)
