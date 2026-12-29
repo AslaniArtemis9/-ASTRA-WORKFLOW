@@ -117,7 +117,7 @@ class HostedAdapterRecoveryTests(unittest.TestCase):
         self._stop_server()
         self._start_server()
 
-        memory_workspace = self.workspace / "memory"
+        memory_workspace = self.workspace / "runtime" / "memory"
         self.assertEqual(validate_memory(memory_workspace), [])
         hits = search_memory(memory_workspace, "Persistent after restart")
         self.assertTrue(any(hit["item_id"] == "PERSIST-01" for hit in hits))
