@@ -49,10 +49,19 @@ class AdapterConfig:
     request_timeout_seconds: float = 10.0
     rate_limit_requests: int = 120
     rate_limit_window_seconds: int = 60
+    additional_tokens: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not isinstance(self.token, str) or len(self.token) < 32:
             raise ValueError("ASTRA API token must contain at least 32 characters")
+        if not isinstance(self.additional_tokens, tuple):
+            raise ValueError("additional API tokens must be provided as a tuple")
+        if len(self.additional_tokens) > 8:
+            raise ValueError("at most 8 additional ASTRA API tokens may be configured")
+        if any(not isinstance(item, str) or len(item) < 32 for item in self.additional_tokens):
+            raise ValueError("each additional ASTRA API token must contain at least 32 characters")
+        if self.token in self.additional_tokens or len(set(self.additional_tokens)) != len(self.additional_tokens):
+            raise ValueError("configured ASTRA API tokens must be unique")
         if self.max_request_bytes < 1024:
             raise ValueError("max_request_bytes must be at least 1024")
         if self.max_connections < 1:
@@ -447,9 +456,14 @@ def make_server(host: str, port: int, config: AdapterConfig) -> ThreadingHTTPSer
             self.wfile.write(raw)
 
         def _authorized(self) -> bool:
-            supplied = self.headers.get("Authorization", "")
-            expected = "Bearer " + config.token
-            return hmac.compare_digest(supplied.encode("utf-8"), expected.encode("utf-8"))
+            supplied = self.headers.get("Authorization", "").encode("utf-8")
+            matched = False
+            # Compare every configured token so the matching token's position does
+            # not introduce a short-circuit timing difference.
+            for token_value in (config.token, *config.additional_tokens):
+                expected = ("Bearer " + token_value).encode("utf-8")
+                matched = hmac.compare_digest(supplied, expected) | matched
+            return matched
 
         def _read_json(self) -> dict[str, Any] | None:
             content_type = self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
@@ -792,13 +806,20 @@ def make_server(host: str, port: int, config: AdapterConfig) -> ThreadingHTTPSer
 def main() -> int:
     logging.basicConfig(level=os.environ.get("ASTRA_LOG_LEVEL", "INFO"))
     token = os.environ.get("ASTRA_API_TOKEN", "")
+    extra_tokens = tuple(
+        item.strip()
+        for item in os.environ.get("ASTRA_API_TOKENS", "").split(",")
+        if item.strip()
+    )
+    configured_tokens = tuple(dict.fromkeys(item for item in (token, *extra_tokens) if item))
     try:
         config = AdapterConfig(
-            token=token,
+            token=configured_tokens[0] if configured_tokens else "",
             workspace_root=Path(os.environ.get(
                 "ASTRA_HOSTED_WORKSPACE",
                 str(Path.home() / ".astra" / "workspace"),
             )),
+            additional_tokens=configured_tokens[1:],
             max_request_bytes=int(os.environ.get("ASTRA_MAX_REQUEST_BYTES", str(1024 * 1024))),
             allowed_origins=frozenset(item.strip() for item in os.environ.get("ASTRA_ALLOWED_ORIGINS", "").split(",") if item.strip()),
             max_connections=int(os.environ.get("ASTRA_MAX_CONNECTIONS", "32")),

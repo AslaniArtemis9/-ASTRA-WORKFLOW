@@ -79,6 +79,58 @@ class HostedAdapterTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             AdapterConfig("too-short", self.workspace)
 
+    def test_short_additional_api_token_is_rejected(self):
+        with self.assertRaises(ValueError):
+            AdapterConfig(TOKEN, self.workspace, additional_tokens=("too-short",))
+
+    def test_too_many_additional_api_tokens_are_rejected(self):
+        tokens = tuple(f"{index:02d}" + "N" * 46 for index in range(9))
+        with self.assertRaises(ValueError):
+            AdapterConfig(TOKEN, self.workspace, additional_tokens=tokens)
+
+    def test_multiple_bearer_tokens_support_controlled_rotation(self):
+        replacement_token = "N" * 48
+        rotation_server = make_server(
+            "127.0.0.1",
+            0,
+            AdapterConfig(TOKEN, self.workspace.parent / "rotation-workspace",
+                          additional_tokens=(replacement_token,)),
+        )
+        rotation_thread = threading.Thread(target=rotation_server.serve_forever, daemon=True)
+        rotation_thread.start()
+        base = f"http://127.0.0.1:{rotation_server.server_address[1]}"
+        try:
+            for accepted_token in (TOKEN, replacement_token):
+                req = Request(
+                    base + "/v1/workflows/validate",
+                    data=json.dumps({"manifest": self.sample_manifest()}).encode("utf-8"),
+                    headers={
+                        "Authorization": f"Bearer {accepted_token}",
+                        "Content-Type": "application/json",
+                    },
+                    method="POST",
+                )
+                with urlopen(req, timeout=3) as response:
+                    self.assertEqual(response.status, 200)
+                    self.assertTrue(json.loads(response.read().decode("utf-8"))["valid"])
+
+            rejected = Request(
+                base + "/v1/workflows/validate",
+                data=json.dumps({"manifest": self.sample_manifest()}).encode("utf-8"),
+                headers={
+                    "Authorization": f"Bearer {'X' * 48}",
+                    "Content-Type": "application/json",
+                },
+                method="POST",
+            )
+            with self.assertRaises(HTTPError) as context:
+                urlopen(rejected, timeout=3)
+            self.assertEqual(context.exception.code, 401)
+        finally:
+            rotation_server.shutdown()
+            rotation_server.server_close()
+            rotation_thread.join(timeout=2)
+
     def test_empty_input_path_is_rejected(self):
         manifest = self.sample_manifest()
         manifest["steps"][1]["input"] = "."
