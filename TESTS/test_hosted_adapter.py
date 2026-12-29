@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
-from HOSTED_ADAPTER.server import AdapterConfig, make_server
+from HOSTED_ADAPTER.server import AdapterConfig, _create_request_directory, make_server
 
 
 TOKEN = "T" * 48
@@ -399,6 +399,18 @@ class HostedAdapterTests(unittest.TestCase):
             self.assertEqual(response.headers.get("X-Content-Type-Options"), "nosniff")
             self.assertIn("application/json", response.headers.get("Content-Type", ""))
 
+
+    def test_request_staging_rejects_symlinked_request_root(self):
+        workspace = self.workspace.parent / "symlink-workspace"
+        outside = self.workspace.parent / "outside-staging"
+        workspace.mkdir()
+        outside.mkdir()
+        (workspace / ".astra-requests").symlink_to(outside, target_is_directory=True)
+
+        with self.assertRaisesRegex(ValueError, "must not be a symlink"):
+            _create_request_directory(workspace, "attacker-controlled-request")
+
+        self.assertEqual(list(outside.iterdir()), [])
 
     def test_rate_limit_returns_429_after_configured_budget(self):
         limited = make_server(
