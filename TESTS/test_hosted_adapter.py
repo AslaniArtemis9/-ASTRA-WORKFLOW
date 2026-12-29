@@ -89,6 +89,41 @@ class HostedAdapterTests(unittest.TestCase):
         config = AdapterConfig(TOKEN, self.workspace, request_timeout_seconds=3600)
         self.assertEqual(config.request_timeout_seconds, 3600)
 
+    def test_resource_limits_reject_non_integer_or_invalid_values(self):
+        invalid_settings = (
+            ("max_request_bytes", 1024.5),
+            ("max_request_bytes", float("nan")),
+            ("max_request_bytes", True),
+            ("max_request_bytes", 1023),
+            ("max_connections", 1.5),
+            ("max_connections", True),
+            ("max_connections", 0),
+            ("rate_limit_requests", 1.5),
+            ("rate_limit_requests", True),
+            ("rate_limit_requests", 0),
+            ("rate_limit_window_seconds", 1.5),
+            ("rate_limit_window_seconds", True),
+            ("rate_limit_window_seconds", 0),
+        )
+        for name, value in invalid_settings:
+            with self.subTest(setting=name, value=value):
+                with self.assertRaises(ValueError):
+                    AdapterConfig(TOKEN, self.workspace, **{name: value})
+
+    def test_resource_limits_accept_positive_integer_boundaries(self):
+        config = AdapterConfig(
+            TOKEN,
+            self.workspace,
+            max_request_bytes=1024,
+            max_connections=1,
+            rate_limit_requests=1,
+            rate_limit_window_seconds=1,
+        )
+        self.assertEqual(config.max_request_bytes, 1024)
+        self.assertEqual(config.max_connections, 1)
+        self.assertEqual(config.rate_limit_requests, 1)
+        self.assertEqual(config.rate_limit_window_seconds, 1)
+
     def test_short_additional_api_token_is_rejected(self):
         with self.assertRaises(ValueError):
             AdapterConfig(TOKEN, self.workspace, additional_tokens=("too-short",))
