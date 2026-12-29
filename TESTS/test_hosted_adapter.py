@@ -83,6 +83,11 @@ class HostedAdapterTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             AdapterConfig(TOKEN, self.workspace, additional_tokens=("too-short",))
 
+    def test_too_many_additional_api_tokens_are_rejected(self):
+        tokens = tuple(f"{index:02d}" + "N" * 46 for index in range(9))
+        with self.assertRaises(ValueError):
+            AdapterConfig(TOKEN, self.workspace, additional_tokens=tokens)
+
     def test_multiple_bearer_tokens_support_controlled_rotation(self):
         replacement_token = "N" * 48
         rotation_server = make_server(
