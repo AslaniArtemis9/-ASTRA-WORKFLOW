@@ -43,13 +43,13 @@ LOGGER = logging.getLogger("astra.hosted_adapter")
 class AdapterConfig:
     token: str
     workspace_root: Path
-    additional_tokens: tuple[str, ...] = ()
     max_request_bytes: int = 1024 * 1024
     allowed_origins: frozenset[str] = frozenset()
     max_connections: int = 32
     request_timeout_seconds: float = 10.0
     rate_limit_requests: int = 120
     rate_limit_window_seconds: int = 60
+    additional_tokens: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         if not isinstance(self.token, str) or len(self.token) < 32:
