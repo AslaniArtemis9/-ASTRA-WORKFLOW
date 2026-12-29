@@ -421,6 +421,56 @@ class HostedAdapterTests(unittest.TestCase):
         self.assertEqual(status, 400)
         self.assertIn("valid UTF-8 JSON", body["error"])
 
+    def test_http_rejects_duplicate_identical_content_length_headers(self):
+        client = socket.create_connection(("127.0.0.1", self.server.server_address[1]), timeout=2)
+        client.settimeout(2)
+        try:
+            client.sendall(
+                b"POST /v1/workflows/validate HTTP/1.1\\r\\n"
+                b"Host: localhost\\r\\n"
+                b"Authorization: Bearer " + TOKEN.encode("ascii") + b"\\r\\n"
+                b"Content-Type: application/json\\r\\n"
+                b"Content-Length: 1\\r\\n"
+                b"Content-Length: 1\\r\\n"
+                b"Connection: close\\r\\n\\r\\n"
+                b"{}"
+            )
+            response = b""
+            while True:
+                chunk = client.recv(4096)
+                if not chunk:
+                    break
+                response += chunk
+            self.assertIn(b"400 Bad Request", response)
+            self.assertIn(b"exactly one content length header is required", response)
+        finally:
+            client.close()
+
+    def test_http_rejects_conflicting_content_length_headers(self):
+        client = socket.create_connection(("127.0.0.1", self.server.server_address[1]), timeout=2)
+        client.settimeout(2)
+        try:
+            client.sendall(
+                b"POST /v1/workflows/validate HTTP/1.1\\r\\n"
+                b"Host: localhost\\r\\n"
+                b"Authorization: Bearer " + TOKEN.encode("ascii") + b"\\r\\n"
+                b"Content-Type: application/json\\r\\n"
+                b"Content-Length: 1\\r\\n"
+                b"Content-Length: 2\\r\\n"
+                b"Connection: close\\r\\n\\r\\n"
+                b"{}"
+            )
+            response = b""
+            while True:
+                chunk = client.recv(4096)
+                if not chunk:
+                    break
+                response += chunk
+            self.assertIn(b"400 Bad Request", response)
+            self.assertIn(b"exactly one content length header is required", response)
+        finally:
+            client.close()
+
     def test_http_rejects_excessively_long_content_length_without_integer_parse_error(self):
         client = socket.create_connection(("127.0.0.1", self.server.server_address[1]), timeout=2)
         client.settimeout(2)
