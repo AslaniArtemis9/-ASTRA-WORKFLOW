@@ -1,4 +1,7 @@
+import json
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -74,6 +77,54 @@ class CentralMemoryTests(unittest.TestCase):
     def test_workspace_requires_initialization(self):
         missing = self.workspace.parent / "missing"
         self.assertTrue(validate_memory(missing))
+
+    def test_committed_memory_survives_abrupt_process_exit_and_restart(self):
+        workspace = self.workspace.parent / "process-restart-memory"
+        repo_root = Path(__file__).resolve().parents[1]
+        writer = (
+            "import os, sys; "
+            "from TOOLS.memory_cli import init_memory, add_project; "
+            "root = sys.argv[1]; "
+            "init_memory(root); "
+            "add_project(root, {"
+            "'project_id': 'PROCESS-01', "
+            "'name': 'Process restart durability', "
+            "'objective': 'Verify committed SQLite data after process exit', "
+            "'status': 'active'}); "
+            "os._exit(0)"
+        )
+        write_result = subprocess.run(
+            [sys.executable, "-c", writer, str(workspace)],
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+        self.assertEqual(write_result.returncode, 0, write_result.stderr)
+
+        reader = (
+            "import json, sys; "
+            "from TOOLS.memory_cli import validate_memory, search_memory; "
+            "root = sys.argv[1]; "
+            "errors = validate_memory(root); "
+            "hits = search_memory(root, 'Process restart durability'); "
+            "print(json.dumps({"
+            "'errors': errors, "
+            "'found': any(hit['item_id'] == 'PROCESS-01' for hit in hits)}))"
+        )
+        read_result = subprocess.run(
+            [sys.executable, "-c", reader, str(workspace)],
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+        self.assertEqual(read_result.returncode, 0, read_result.stderr)
+        outcome = json.loads(read_result.stdout)
+        self.assertEqual(outcome["errors"], [])
+        self.assertTrue(outcome["found"])
 
     def test_backup_and_restore_preserve_records(self):
         add_project(self.workspace, self.project())
