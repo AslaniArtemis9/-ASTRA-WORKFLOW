@@ -5,6 +5,8 @@ import tempfile
 import threading
 import time
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -411,6 +413,30 @@ class HostedAdapterTests(unittest.TestCase):
             _create_request_directory(workspace, "attacker-controlled-request")
 
         self.assertEqual(list(outside.iterdir()), [])
+
+    def test_http_symlink_rejection_does_not_clean_external_request_path(self):
+        outside = self.workspace.parent / "outside-staging"
+        outside.mkdir()
+        request_id = "known-request-id"
+        external_request = outside / request_id
+        external_request.mkdir()
+        sentinel = external_request / "keep.txt"
+        sentinel.write_text("must remain", encoding="utf-8")
+        (self.workspace / ".astra-requests").symlink_to(outside, target_is_directory=True)
+
+        payload = {
+            "manifest": self.sample_manifest(),
+            "files": {"project.json": {"project_id": "SYMLINK-TEST"}},
+        }
+        with patch(
+            "HOSTED_ADAPTER.server.uuid.uuid4",
+            return_value=SimpleNamespace(hex=request_id),
+        ):
+            status, _ = self.request("/v1/workflows/run", payload)
+
+        self.assertEqual(status, 500)
+        self.assertTrue(sentinel.is_file())
+        self.assertEqual(sentinel.read_text(encoding="utf-8"), "must remain")
 
     def test_rate_limit_returns_429_after_configured_budget(self):
         limited = make_server(

@@ -317,7 +317,7 @@ def _execute_workflow_payload(
         raise RuntimeError("another workflow is already running in this workspace")
 
     request_id = uuid.uuid4().hex
-    request_dir = config.workspace_root / REQUEST_DIRECTORY / request_id
+    request_dir: Path | None = None
     try:
         request_dir = _create_request_directory(config.workspace_root, request_id)
         run_manifest = json.loads(json.dumps(manifest))
@@ -347,7 +347,8 @@ def _execute_workflow_payload(
             "artifact_warnings": artifact_warnings,
         }
     finally:
-        shutil.rmtree(request_dir, ignore_errors=True)
+        if request_dir is not None:
+            shutil.rmtree(request_dir, ignore_errors=True)
         run_lock.release()
 
 class _BoundedThreadingHTTPServer(ThreadingHTTPServer):
@@ -739,7 +740,7 @@ def make_server(host: str, port: int, config: AdapterConfig) -> ThreadingHTTPSer
                 return
 
             request_id = uuid.uuid4().hex
-            request_dir = config.workspace_root / REQUEST_DIRECTORY / request_id
+            request_dir: Path | None = None
             try:
                 request_dir = _create_request_directory(config.workspace_root, request_id)
                 run_manifest = json.loads(json.dumps(manifest))
@@ -776,7 +777,8 @@ def make_server(host: str, port: int, config: AdapterConfig) -> ThreadingHTTPSer
                     "request_id": request_id,
                 })
             finally:
-                shutil.rmtree(request_dir, ignore_errors=True)
+                if request_dir is not None:
+                    shutil.rmtree(request_dir, ignore_errors=True)
                 run_lock.release()
 
     return _BoundedThreadingHTTPServer(
