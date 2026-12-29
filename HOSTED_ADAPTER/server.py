@@ -479,7 +479,11 @@ def make_server(host: str, port: int, config: AdapterConfig) -> ThreadingHTTPSer
             if self.headers.get("Transfer-Encoding"):
                 self._send_json(400, {"error": "transfer-encoded request bodies are not supported"})
                 return None
-            raw_length = self.headers.get("Content-Length")
+            content_lengths = self.headers.get_all("Content-Length", [])
+            if len(content_lengths) > 1:
+                self._send_json(400, {"error": "exactly one content length header is required"})
+                return None
+            raw_length = content_lengths[0] if content_lengths else None
             if raw_length is None or not raw_length or any(char < "0" or char > "9" for char in raw_length):
                 self._send_json(411, {"error": "content length is required"})
                 return None
