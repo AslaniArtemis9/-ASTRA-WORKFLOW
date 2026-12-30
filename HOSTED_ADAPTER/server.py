@@ -40,6 +40,11 @@ REQUEST_DIRECTORY = ".astra-requests"
 LOGGER = logging.getLogger("astra.hosted_adapter")
 
 
+def _reject_nonstandard_json_constant(value: str) -> None:
+    """Reject JavaScript-style constants that are not valid JSON values."""
+    raise ValueError(f"non-standard JSON constant is not permitted: {value}")
+
+
 @dataclass(frozen=True)
 class AdapterConfig:
     token: str
@@ -506,12 +511,12 @@ def make_server(host: str, port: int, config: AdapterConfig) -> ThreadingHTTPSer
                 if len(raw) != length:
                     self._send_json(400, {"error": "incomplete request body"})
                     return None
-                payload = json.loads(raw.decode("utf-8"))
+                payload = json.loads(raw.decode("utf-8"), parse_constant=_reject_nonstandard_json_constant)
             except TimeoutError:
                 self.close_connection = True
                 self._send_json(408, {"error": "request body read timed out"})
                 return None
-            except (UnicodeDecodeError, json.JSONDecodeError):
+            except (UnicodeDecodeError, ValueError):
                 self._send_json(400, {"error": "request body must be valid UTF-8 JSON"})
                 return None
             if not isinstance(payload, dict):

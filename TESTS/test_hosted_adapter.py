@@ -124,6 +124,19 @@ class HostedAdapterTests(unittest.TestCase):
         self.assertEqual(config.rate_limit_requests, 1)
         self.assertEqual(config.rate_limit_window_seconds, 1)
 
+    def test_request_rejects_nonstandard_json_numeric_constants(self):
+        for value in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(value=value):
+                status, body = self.request(
+                    "/v1/workflows/validate",
+                    {"manifest": value},
+                )
+                self.assertEqual(status, 400)
+                self.assertEqual(
+                    body["error"],
+                    "request body must be valid UTF-8 JSON",
+                )
+
     def test_short_additional_api_token_is_rejected(self):
         with self.assertRaises(ValueError):
             AdapterConfig(TOKEN, self.workspace, additional_tokens=("too-short",))
