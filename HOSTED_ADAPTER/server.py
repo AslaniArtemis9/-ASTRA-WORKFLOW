@@ -63,10 +63,15 @@ class AdapterConfig:
             raise ValueError("each additional ASTRA API token must contain at least 32 characters")
         if self.token in self.additional_tokens or len(set(self.additional_tokens)) != len(self.additional_tokens):
             raise ValueError("configured ASTRA API tokens must be unique")
-        if self.max_request_bytes < 1024:
-            raise ValueError("max_request_bytes must be at least 1024")
-        if self.max_connections < 1:
-            raise ValueError("max_connections must be at least 1")
+        integer_settings = (
+            ("max_request_bytes", self.max_request_bytes, 1024),
+            ("max_connections", self.max_connections, 1),
+            ("rate_limit_requests", self.rate_limit_requests, 1),
+            ("rate_limit_window_seconds", self.rate_limit_window_seconds, 1),
+        )
+        for name, value, minimum in integer_settings:
+            if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+                raise ValueError(f"{name} must be an integer greater than or equal to {minimum}")
         if (
             isinstance(self.request_timeout_seconds, bool)
             or not isinstance(self.request_timeout_seconds, (int, float))
